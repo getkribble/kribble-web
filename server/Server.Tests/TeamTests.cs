@@ -107,6 +107,29 @@ public sealed class TeamTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task The_spaces_of_whoever_leaves_go_to_the_owners_of_the_team()
+    {
+        var team = await app.AddTeam();
+        await app.Admin.Delete($"/api/teams/{team}/members/{await GetUserId(app.Admin)}");
+        var founder = await app.AddTeamMember(team, isOwner: true);
+        await founder.Post("/api/spaces", new { name = "Handbook", slug = "handbook", team, teamRole = "reader" });
+        var membership = $"/api/teams/{team}/members/{await GetUserId(founder)}";
+        Assert.Equal(400, await founder.GetStatus(HttpMethod.Delete, membership));
+
+        var newOwner = await app.AddTeamMember(team, isOwner: true);
+        var member = await app.AddTeamMember(team);
+        await founder.Post($"/api/teams/{team}/members", new { founder.Email, isOwner = false });
+        await founder.Delete(membership);
+        Assert.Equal(404, await founder.GetStatus(HttpMethod.Get, "/api/spaces/handbook/notes"));
+
+        // The new owner keeps access when the space is hidden from the team.
+        await newOwner.Put("/api/spaces/handbook", new { name = "Handbook", team, teamRole = "none" });
+        await newOwner.SaveNote("handbook", "a.md", "text");
+        Assert.Equal(404, await member.GetStatus(HttpMethod.Get, "/api/spaces/handbook/notes"));
+        Assert.Equal(400, await newOwner.GetStatus(HttpMethod.Delete, $"/api/teams/{team}/members/{await GetUserId(newOwner)}"));
+    }
+
+    [Fact]
     public async Task A_space_can_move_to_another_team()
     {
         var team = await app.AddTeam();

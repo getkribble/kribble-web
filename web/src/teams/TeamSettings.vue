@@ -102,7 +102,7 @@ async function deleteMember(member: TeamMember) {
   const isConfirmed = await openConfirmation({
     title: isLeaving ? `Leave ${team.value!.name}?` : `Remove ${member.name}?`,
     text: isLeaving
-      ? 'You lose access to the team’s spaces.'
+      ? 'You lose access to the team’s spaces. Spaces that only you manage are transferred to the team’s owners.'
       : 'This person loses access to the team’s spaces. Spaces that only they manage are transferred to you.',
     button: isLeaving ? 'Leave' : 'Remove',
     isDangerous: true,

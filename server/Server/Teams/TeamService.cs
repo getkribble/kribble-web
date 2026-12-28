@@ -142,7 +142,8 @@ public sealed class TeamService(
     }
 
     /// <summary>
-    /// Removes a member from a team and all its spaces. Spaces without another owner go to the caller.
+    /// Removes a member from a team and all its spaces. Spaces without another owner go to the caller,
+    /// or to the owners of the team when the caller leaves it.
     /// </summary>
     public async Task DeleteMemberAsync(Caller caller, string slug, Guid userId)
     {
@@ -154,6 +155,7 @@ public sealed class TeamService(
         await using var transaction = await database.BeginTransactionAsync();
         if (isLeaving)
         {
+            await teamRepository.AddTeamOwnersToSpacesOwnedAloneAsync(team.Id, userId);
             await CheckOwnsNoSpaceAloneAsync(team, userId);
         }
         else
@@ -176,7 +178,7 @@ public sealed class TeamService(
         var spaces = await teamRepository.GetSpacesOwnedAloneAsync(team.Id, userId);
         if (spaces.Count > 0)
         {
-            throw new InvalidRequestException($"Only you manage {string.Join(", ", spaces)}. Let someone else manage it first, or delete it.");
+            throw new InvalidRequestException($"Only you manage {string.Join(", ", spaces)}. Let someone else manage it in the space settings first, or delete it.");
         }
     }
 

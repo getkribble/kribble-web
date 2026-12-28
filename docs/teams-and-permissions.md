@@ -51,6 +51,8 @@ In most cases, team membership is enough and spaces need no additional configura
 
 Open the settings of the space and select the new team. You have to be a member of both teams.
 
-## Remove someone from a team
+## Leave a team or remove someone
 
 A person who is removed from a team loses access to all of its spaces. If they were the only one managing a space, it is transferred to the person who removed them.
+
+To leave a team yourself, go to **Team settings → People** and click **Leave**. Spaces that only you manage are transferred to the team's owners. You can't leave while you are the only one managing a space that is hidden from the team, or if the team has no other owner to take over your spaces. In that case, let someone else manage the space first, or delete it.

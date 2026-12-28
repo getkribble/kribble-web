@@ -148,6 +148,24 @@ public sealed class TeamRepository(Database database)
         return database.ExecuteAsync(sql, new { teamId, userId, newOwnerId });
     }
 
+    /// <summary>
+    /// Adds the other owners of the team to the spaces that only this user owns. Leaves out spaces that are
+    /// hidden from the team, because its owners can't see them.
+    /// </summary>
+    public Task AddTeamOwnersToSpacesOwnedAloneAsync(Guid teamId, Guid userId)
+    {
+        const string sql =
+            $"""
+            insert into space_members (space_id, user_id, role)
+            select space.id, team_owner.user_id, 3
+            from (select s.id {FromSpacesOwnedAlone} and s.team_role > 0) space cross join team_members team_owner
+            where team_owner.team_id = @teamId and team_owner.is_owner and team_owner.user_id <> @userId
+            on conflict (space_id, user_id) do update set role = 3, from_directory = false
+            """;
+
+        return database.ExecuteAsync(sql, new { teamId, userId });
+    }
+
     private const string FromSpacesOwnedAlone =
         """
         from spaces s join space_members m on m.space_id = s.id and m.user_id = @userId and m.role = 3
