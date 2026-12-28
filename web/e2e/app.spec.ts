@@ -1645,6 +1645,37 @@ test('the sidebar and the search show one team at a time', async ({ page, space 
   await expect(sidebar.getByRole('link', { name: `Space ${space}`, exact: true })).toBeVisible()
 })
 
+test('an invite from a space is for a member of the team, or for a guest', async ({ browser, page, space }) => {
+  const otherSpace = `${space}-other`
+  await page.request.post('/api/spaces', { data: { slug: otherSpace, name: `Other ${space}`, team: 'team' } })
+
+  async function invite(role: string | null) {
+    await page.goto(`/s/${space}/-/settings#people`)
+    await page.getByRole('button', { name: 'Invite by link' }).click()
+    if (role) {
+      await page.locator('dialog .select').click()
+      await page.getByRole('menuitemradio', { name: role, exact: true }).click()
+    }
+    const answer = page.waitForResponse((response) => response.url().endsWith('/invites'))
+    await page.getByRole('button', { name: 'Copy link' }).click()
+    return ((await (await answer).json()) as { invite: string }).invite
+  }
+  /** Returns whether the new account can open each of the two spaces. */
+  async function register(name: string, invite: string) {
+    const context = await browser.newContext()
+    const account = { name, email: `${name}-${space}@example.com`, password: 'long enough for a test', invite }
+    expect((await context.request.post('/api/accounts', { data: account })).ok()).toBe(true)
+    await context.request.post('/api/session', { data: account })
+    const access = []
+    for (const slug of [space, otherSpace]) access.push((await context.request.get(`/api/spaces/${slug}`)).ok())
+    await context.close()
+    return access
+  }
+
+  expect(await register('member', await invite(null))).toEqual([true, true])
+  expect(await register('guest', await invite('Guest: read'))).toEqual([true, false])
+})
+
 test('someone invited to a team sees its spaces, and a guest only theirs', async ({ browser, page, space }) => {
   await page.goto('/')
   await page.getByTitle('Team menu').click()

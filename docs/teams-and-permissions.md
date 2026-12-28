@@ -35,7 +35,7 @@ A team can have its own picture, which is shown in the top left corner instead o
 ## Set up teams
 
 1. **Create the teams.** As an administrator, click the team name in the top left corner and select **New team**. A new server has one team, which you can rename.
-2. **Invite people.** As a team owner, go to **Team settings → People**. An invitation link can be used once and expires after a week. If you use [LDAP or Active Directory](ldap.md), groups can assign people to teams automatically.
+2. **Invite people.** As a team owner, go to **Team settings → People**. An invitation link adds a new person to the team, can be used once and expires after a week. If you use [LDAP or Active Directory](ldap.md), groups can assign people to teams automatically.
 3. **Create spaces.** Click **+** next to *Spaces*. By default, all team members can read and edit a new space.
 
 To share pages with the whole company, create a team that everyone is a member of.
@@ -44,7 +44,8 @@ To share pages with the whole company, create a team that everyone is a member o
 
 In most cases, team membership is enough and spaces need no additional configuration. Change the settings of a space if you want to:
 
-- **Give someone more access** than the rest of the team, or invite a person from outside the team.
+- **Give someone more access** than the rest of the team.
+- **Invite a guest**, for example a customer. Guests are people from outside who only have access to this space. In **Space settings → People**, click **Invite by link** and select one of the guest roles. Invite colleagues as members of the team instead.
 - **Hide the space from the team.** Only the people on the space's own list can then see it. This also applies to team owners.
 
 ## Move a space to another team

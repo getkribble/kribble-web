@@ -2,11 +2,11 @@
 import { ExternalLink } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { copyText } from '../page-ui'
-import type { Member, Role, Site } from '../api'
+import { createTeamApi, type Member, type Role, type Site } from '../api'
 import { formatCount } from '../format'
 import GitSettings from '../git/GitSettings.vue'
 import { router } from '../router'
-import { getPicture } from '../session'
+import { getPicture, me } from '../session'
 import SiteForm from '../sites/SiteForm.vue'
 import { describeSiteStatus, isBuilding, useSites } from '../sites/sites'
 import { loadOverview, teams } from '../teams/teams-and-spaces'
@@ -29,7 +29,7 @@ const sections = computed(() => {
   if (space.isOwner.value) {
     visibleSections.push({ id: 'general', name: 'General', description: 'The name of the space and the team’s access.' })
   }
-  visibleSections.push({ id: 'people', name: 'People', description: 'Members with additional access, and guests from outside the team.' })
+  visibleSections.push({ id: 'people', name: 'People', description: 'Team members with additional access, and guests from outside the team.' })
   if (space.isOwner.value) {
     visibleSections.push({ id: 'git', name: 'Git', description: 'Folders synced with git repositories.' })
   }
@@ -97,7 +97,7 @@ async function loadMembers() {
 
 async function addMember() {
   const values = await openDialog({
-    title: 'Add member',
+    title: 'Add person',
     button: 'Add',
     fields: [
       { name: 'email', label: 'Email address' },
@@ -120,16 +120,37 @@ async function deleteMember(member: Member) {
   await loadMembers()
 }
 
+const TEAM_MEMBER = 'member'
+const GUEST_CHOICES: { value: Role; label: string }[] = [
+  { value: 'reader', label: 'Guest: read' },
+  { value: 'writer', label: 'Guest: read and write' },
+  { value: 'owner', label: 'Guest: manage' },
+]
+const canInviteToTeam = computed(() => !!team.value?.isOwner || !!me.value?.user?.isAdmin)
+
 async function copyInviteLink() {
+  const { name: teamName, slug: teamSlug } = team.value!
+  const memberChoice = { value: TEAM_MEMBER, label: `Member of ${teamName}` }
   const values = await openDialog({
-    title: 'Invite a guest',
-    text: 'The link creates an account with access to this space only. It works once and expires after a week.',
+    title: 'Invite by link',
+    text: 'The link creates an account. It works once and expires after a week.',
     button: 'Copy link',
-    fields: [{ name: 'role', label: 'Access', choices: ROLE_CHOICES }],
+    fields: [
+      {
+        name: 'role',
+        label: 'As',
+        choices: canInviteToTeam.value ? [memberChoice, ...GUEST_CHOICES] : GUEST_CHOICES,
+        hint: canInviteToTeam.value
+          ? 'Members can use the team’s spaces. Guests are people from outside, and only have access to this space.'
+          : 'Guests are people from outside, and only have access to this space. Team members are invited by team owners.',
+      },
+    ],
   })
   if (!values) return
 
-  const { invite } = await space.api.addInvite(values.role as Role)
+  const { invite } = values.role === TEAM_MEMBER
+    ? await createTeamApi(teamSlug).addInvite(false)
+    : await space.api.addInvite(values.role as Role)
   await copyText(`${location.origin}/sign-in?invite=${invite}`)
   showMessage('Invite link copied.')
 }
@@ -249,8 +270,8 @@ function describeSitePlace(site: Site) {
       <footer>
         <span>{{ formatCount(members.length, 'person', 'people') }}</span>
         <span v-if="space.isOwner.value" class="actions">
-          <button class="button" @click="copyInviteLink">Invite a guest</button>
-          <button class="button primary" @click="addMember">Add member</button>
+          <button class="button" :disabled="!team" @click="copyInviteLink">Invite by link</button>
+          <button class="button primary" @click="addMember">Add person</button>
         </span>
       </footer>
     </section>
