@@ -51,9 +51,14 @@ export function openMenu(event: MouseEvent, groups: MenuItem[][], header?: MenuH
 
 /** Opens a list of choices, as wide as its button. */
 export function openChoices(event: MouseEvent, choices: MenuItem[]) {
+  openWideMenu(event, [choices])
+}
+
+/** Opens a menu that is at least as wide as its button. Groups without items are left out. */
+export function openWideMenu(event: MouseEvent, groups: MenuItem[][]) {
   const button = (event.currentTarget as HTMLElement).getBoundingClientRect()
   requestMenu(event, {
-    groups: [choices],
+    groups: groups.filter((group) => group.length > 0),
     position: { x: button.left, y: button.bottom + DISTANCE_TO_BUTTON, corner: 'left', minWidth: button.width },
   })
 }

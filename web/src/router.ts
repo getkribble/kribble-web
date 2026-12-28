@@ -20,6 +20,11 @@ export const router = createRouter({
     { path: '/sign-in', component: () => import('./account/SignIn.vue'), meta: { isPublic: true } },
     { path: '/', component: () => import('./home/HomeScreen.vue') },
     { path: '/account', component: () => import('./account/AccountSettings.vue') },
+    {
+      path: '/organisation',
+      component: () => import('./organisation/OrganisationSettings.vue'),
+      beforeEnter: () => me.value?.user?.isAdmin || '/',
+    },
     { path: '/teams/:team', component: () => import('./teams/TeamSettings.vue'), props: true },
     {
       path: '/s/:space',

@@ -1,15 +1,12 @@
 <script setup lang="ts">
 // Pages add their own buttons to the top bar with a <Teleport> to #bar-actions.
-import { ArrowLeft, ArrowRight, ChevronRight, LogOut, Menu as MenuIcon, Monitor, Moon, Sun, User } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, ChevronRight, Menu as MenuIcon } from '@lucide/vue'
 import { onBeforeUnmount } from 'vue'
 import { router } from '../router'
 import { isLeavingThroughHistory } from '../scroll'
-import { getPicture, me, signOut } from '../session'
-import { isDark, theme } from '../theme'
-import Avatar from '../ui/Avatar.vue'
-import { type MenuItem, openMenu } from '../ui/open-menu'
 import { isNarrowScreen, isSidebarOpen, toggleSidebar } from './sidebar-state'
 import Sidebar from './Sidebar.vue'
+import UserMenuButton from './UserMenuButton.vue'
 
 export interface Crumb {
   text: string
@@ -56,30 +53,6 @@ function onSidebarClick(event: MouseEvent) {
   const link = (event.target as HTMLElement).closest('a')
   if (link && closesSidebar(link.pathname)) closeSidebar()
 }
-
-// ---- the menu of the user ----
-
-function openUserMenu(event: MouseEvent) {
-  const themeItems: MenuItem[] = [
-    isDark.value
-      ? { label: 'Light mode', icon: Sun, action: () => (theme.value = 'light') }
-      : { label: 'Dark mode', icon: Moon, action: () => (theme.value = 'dark') },
-  ]
-  if (theme.value !== 'system') {
-    themeItems.push({ label: 'Use system theme', icon: Monitor, action: () => (theme.value = 'system') })
-  }
-
-  const groups: MenuItem[][] = [
-    [{ label: 'Account settings', icon: User, action: () => router.push('/account') }, ...themeItems],
-    [{ label: 'Sign out', icon: LogOut, isDangerous: true, action: signOutAndLeave }],
-  ]
-  openMenu(event, groups, { title: me.value?.user?.name ?? '', text: me.value?.user?.email ?? '' })
-}
-
-async function signOutAndLeave() {
-  await signOut()
-  await router.push('/sign-in')
-}
 </script>
 
 <template>
@@ -111,14 +84,7 @@ async function signOutAndLeave() {
 
         <span class="grow" />
         <div id="bar-actions" />
-        <button class="person" title="Your account" aria-haspopup="menu" @click="openUserMenu">
-          <Avatar
-            :name="me?.user?.name ?? ''"
-            :picture="getPicture(me?.user?.userId)"
-            is-person
-            colour="var(--accent)"
-          />
-        </button>
+        <UserMenuButton class="person" />
         <span class="progress" />
       </header>
       <main><slot /></main>
@@ -169,8 +135,6 @@ async function signOutAndLeave() {
 .crumbs > a:hover { background: var(--hover); color: var(--text); }
 .crumbs > .truncate:last-child { font-weight: 500; color: var(--text); }
 #bar-actions { display: flex; align-items: center; min-width: 0; }
-.person { flex: none; padding: 2px; border-radius: 50%; }
-.person:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
 
 /* The scroll progress, in browsers that support it without a script. */
 .progress { display: none; }
@@ -219,12 +183,11 @@ async function signOutAndLeave() {
   .crumbs > :not(:last-child) { display: none; }
   .crumbs > .truncate { max-width: none; }
 
-  /* The title needs the space beside the buttons of a page. The sidebar has a link to the account. */
+  /* The title needs the space beside the buttons of a page. The sidebar has the same menu. */
   #bar-actions:not(:empty) + .person { display: none; }
 }
 
 @media (pointer: coarse) {
   .crumbs { font-size: 16px; }
-  .person :deep(> *) { width: 2.125rem !important; height: 2.125rem !important; }
 }
 </style>

@@ -246,6 +246,8 @@ test('the page does not scroll when blocks open and close', async ({ page, space
   const between = page.getByText('Words between.')
   const fence = page.locator('.cm-fence').first()
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  // In its first frame, the editor scrolls to the cursor.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   await above.evaluate((element) => scrollBy(0, element.getBoundingClientRect().top - 80))
 
   async function clickAndCompare(clicked: Locator, steady: Locator) {
@@ -942,13 +944,15 @@ test('pictures of a person and of the organisation', async ({ page, space }) => 
   })
   expect(pictureSize).toEqual({ width: 256, height: 256 })
 
-  await page.getByRole('link', { name: 'Organisation' }).click()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Your account' }).click()
+  await page.getByRole('menuitem', { name: 'Organisation settings' }).click()
   await page.getByLabel('Name').fill('Alma Ltd')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
   await page.goto(`/s/${space}/`)
-  await expect(page.locator('.side .head strong')).toHaveText('Alma Ltd')
-  await expect(page.locator('.person img')).toBeVisible()
+  await expect(page.locator('.side .head')).toContainText('Alma Ltd')
+  await expect(page.getByRole('button', { name: 'Your account' }).locator('img')).toBeVisible()
   await page.request.put('/api/organisation', { data: { name: '' } })
   await page.request.delete('/api/me/picture')
 })
@@ -1572,10 +1576,11 @@ test('on a phone, everything in the settings has room', async ({ page, space, br
     }))
   }
 
-  const accountSections = ['account', 'tokens', 'organisation', 'teams'].map((id) => `/account#${id}`)
+  const accountSections = ['account', 'tokens'].map((id) => `/account#${id}`)
+  const organisationSections = ['general', 'teams'].map((id) => `/organisation#${id}`)
   const teamSections = ['people', 'templates', 'general'].map((id) => `/teams/team#${id}`)
   const spaceSections = ['general', 'people', 'sites'].map((id) => `/s/${space}/-/settings#${id}`)
-  for (const address of [...accountSections, ...teamSections, ...spaceSections]) {
+  for (const address of [...accountSections, ...organisationSections, ...teamSections, ...spaceSections]) {
     await phone.goto(address)
     await expect(phone.locator('.sheet').first()).toBeVisible()
     if (address.endsWith('sites')) await expect(phone.getByText('The handbook of our company')).toBeVisible()
@@ -1627,7 +1632,7 @@ test('the sidebar and the search show one team at a time', async ({ page, space 
   await expect(sidebar.getByRole('link', { name: `Space ${space}`, exact: true })).toBeVisible()
   await expect(sidebar.getByText(`Other ${space}`)).toHaveCount(0)
 
-  await sidebar.getByTitle('Change the team').click()
+  await sidebar.getByTitle('Team menu').click()
   await page.getByRole('menuitemradio', { name: `Team ${space}` }).click()
   await expect(sidebar.getByText(`Other ${space}`)).toBeVisible()
   await expect(sidebar.getByText(`Space ${space}`)).toHaveCount(0)
@@ -1641,8 +1646,9 @@ test('the sidebar and the search show one team at a time', async ({ page, space 
 })
 
 test('someone invited to a team sees its spaces, and a guest only theirs', async ({ browser, page, space }) => {
-  await page.goto('/account#teams')
-  await page.getByRole('button', { name: 'New team' }).click()
+  await page.goto('/')
+  await page.getByTitle('Team menu').click()
+  await page.getByRole('menuitem', { name: 'New team' }).click()
   await page.getByLabel('Name').fill(`Team ${space}`)
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page).toHaveURL(`/teams/team-${space}`)
@@ -1663,7 +1669,11 @@ test('someone invited to a team sees its spaces, and a guest only theirs', async
   await newUser.locator('form button').last().click()
 
   await expect(newUser.getByRole('heading', { name: /Nora/ })).toBeVisible()
-  await expect(newUser.getByTitle('Change the team')).toHaveCount(0)
+  await newUser.getByTitle('Team menu').click()
+  await expect(newUser.getByRole('menuitem')).toHaveText(['Team settings'])
+  await newUser.keyboard.press('Escape')
+  await newUser.goto('/organisation')
+  await expect(newUser).toHaveURL('/')
   await newUser.locator('.side').getByTitle('New space').click()
   await newUser.getByLabel('Name').fill(`Ours ${space}`)
   await newUser.getByRole('button', { name: 'Create' }).click()
@@ -1672,7 +1682,10 @@ test('someone invited to a team sees its spaces, and a guest only theirs', async
   // A guest in a space of the first team, which has no button for a new space.
   await page.request.post(`/api/spaces/${space}/members`, { data: { email: `${space}@example.com`, role: 'reader' } })
   await newUser.goto(`/s/${space}/`)
-  await expect(newUser.getByTitle('Change the team')).toBeVisible()
+  await newUser.getByTitle('Team menu').click()
+  await expect(newUser.getByRole('menuitemradio')).toHaveCount(2)
+  await expect(newUser.getByRole('menuitem')).toHaveCount(0)
+  await newUser.keyboard.press('Escape')
   await expect(newUser.locator('.side').getByText(`Space ${space}`)).toBeVisible()
   await expect(newUser.locator('.side').getByTitle('New space')).toHaveCount(0)
   await context.close()

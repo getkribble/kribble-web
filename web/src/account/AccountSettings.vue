@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { type AccessToken, api, type TeamSize } from '../api'
+import { type AccessToken, api } from '../api'
 import { formatCount, formatTimeAgo } from '../format'
 import { router } from '../router'
 import { getPicture, loadMe, me, signOut } from '../session'
-import { createSlug } from '../space/add-space'
 import Avatar from '../ui/Avatar.vue'
 import { showMessage } from '../ui/messages'
 import { openConfirmation, openDialog } from '../ui/open-dialog'
-import OrganisationLogo from '../ui/OrganisationLogo.vue'
 import PicturePicker from '../ui/PicturePicker.vue'
 import SettingsLayout, { type SettingsSection } from '../ui/SettingsLayout.vue'
 
-const USER_SECTIONS: SettingsSection[] = [
+const SECTIONS: SettingsSection[] = [
   { id: 'account', name: 'Account', description: 'Your picture and password.' },
   {
     id: 'tokens',
@@ -22,27 +20,11 @@ const USER_SECTIONS: SettingsSection[] = [
       'A token has the same access as you, except to accounts, members and sites.',
   },
 ]
-const ADMIN_SECTIONS: SettingsSection[] = [
-  {
-    id: 'organisation',
-    name: 'Organisation',
-    description: 'The name and picture shown in the sidebar and on the sign-in page.',
-  },
-  {
-    id: 'teams',
-    name: 'Teams',
-    description: 'Each team has its own members and spaces, hidden from other teams.',
-  },
-]
 
 const userPicture = computed(() => getPicture(me.value?.user?.userId))
 const isAdmin = computed(() => me.value?.user?.isAdmin ?? false)
-const sections = computed(() => (isAdmin.value ? [...USER_SECTIONS, ...ADMIN_SECTIONS] : USER_SECTIONS))
 
-onMounted(async () => {
-  await loadTokens()
-  if (isAdmin.value) await loadTeams()
-})
+onMounted(loadTokens)
 
 // ---- account ----
 
@@ -129,34 +111,6 @@ function describeToken(token: AccessToken) {
   const lastUse = token.lastUsedAt ? `used ${formatTimeAgo(token.lastUsedAt)}` : 'not used yet'
   return `${access} · ${lastUse}`
 }
-
-// ---- the organisation and its teams ----
-
-const newOrganisationName = ref(me.value?.organisation.name ?? '')
-
-async function renameOrganisation() {
-  await api.renameOrganisation(newOrganisationName.value)
-  await loadMe()
-  showMessage('Saved.')
-}
-
-const teams = ref<TeamSize[]>([])
-
-async function loadTeams() {
-  teams.value = await api.getAllTeams()
-}
-
-async function addTeam() {
-  const values = await openDialog({
-    title: 'New team',
-    button: 'Create',
-    fields: [{ name: 'name', label: 'Name' }],
-  })
-  if (!values?.name) return
-
-  const team = await api.addTeam(values.name, createSlug(values.name))
-  await router.push(`/teams/${team.slug}`)
-}
 </script>
 
 <template>
@@ -166,7 +120,7 @@ async function addTeam() {
     is-person
     :picture="userPicture"
     back-address="/"
-    :sections="sections"
+    :sections="SECTIONS"
   >
     <template v-if="section === 'account'">
       <section class="sheet">
@@ -219,7 +173,7 @@ async function addTeam() {
       </form>
     </template>
 
-    <template v-else-if="section === 'tokens'">
+    <template v-else>
       <section v-if="newToken" class="sheet">
         <div class="stack">
           <div>
@@ -249,40 +203,6 @@ async function addTeam() {
         </footer>
       </section>
     </template>
-
-    <form v-else-if="section === 'organisation'" class="sheet" @submit.prevent="renameOrganisation">
-      <div class="stack">
-        <PicturePicker owner="organisation" :picture="me?.organisation.picture" @changed="loadMe">
-          <OrganisationLogo :size="64" />
-        </PicturePicker>
-        <label class="field">
-          Name
-          <input v-model="newOrganisationName" class="input" maxlength="100" :placeholder="me?.product" />
-        </label>
-      </div>
-      <footer>
-        <span>Default: {{ me?.product }}</span>
-        <button class="button primary">Save</button>
-      </footer>
-    </form>
-
-    <section v-else class="sheet">
-      <ul class="rows">
-        <li v-for="team in teams" :key="team.slug" class="row">
-          <span class="grow">
-            <strong>{{ team.name }}</strong>
-            <span class="meta">
-              {{ formatCount(team.members, 'person', 'people') }} · {{ formatCount(team.spaces, 'space') }}
-            </span>
-          </span>
-          <RouterLink :to="`/teams/${team.slug}`" class="button">Settings</RouterLink>
-        </li>
-      </ul>
-      <footer>
-        <span>{{ formatCount(teams.length, 'team') }}</span>
-        <button class="button primary" @click="addTeam">New team</button>
-      </footer>
-    </section>
   </SettingsLayout>
 </template>
 

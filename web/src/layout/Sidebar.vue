@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { ArrowLeft, ChevronDown, ChevronsUpDown, ExternalLink, House, LibraryBig, Plus, Search, Settings, User } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, ChevronsUpDown, ExternalLink, House, LibraryBig, Plus, Search, Settings, Users } from '@lucide/vue'
 import { computed, inject, onMounted, ref } from 'vue'
-import { formatCount, getNameColour } from '../format'
+import { getNameColour } from '../format'
 import { goToMainBranch } from '../git/git-actions'
 import { getPullRequestAddress } from '../git/git-state'
 import { addPage } from '../page/page-actions'
 import { router } from '../router'
 import { openSearch } from '../search/open-search'
-import { organisationName } from '../session'
+import { me, organisationName } from '../session'
 import { addSpace } from '../space/add-space'
 import { spaceKey } from '../space/space'
 import { getSpaceMenu } from '../space/space-menu'
+import { addTeam } from '../teams/add-team'
 import TeamLogo from '../teams/TeamLogo.vue'
-import { currentTeam, isOverviewLoaded, loadOverview, showTeam, spaces, teams, totalPageCount } from '../teams/teams-and-spaces'
-import { openChoices, openMenu } from '../ui/open-menu'
+import { currentTeam, isOverviewLoaded, loadOverview, showTeam, spaces, teams } from '../teams/teams-and-spaces'
+import { type MenuItem, openMenu, openWideMenu } from '../ui/open-menu'
 import { getDropClass, onDragLeave, onDragOver, onDrop } from './dragging'
 import TreeList from './TreeList.vue'
+import UserMenuButton from './UserMenuButton.vue'
 
 /** Null on the home page. */
 const openSpace = inject(spaceKey, null)
@@ -24,15 +26,25 @@ const otherBranch = computed(() => openSpace?.git.openBranches.value.find(({ bra
 const pullRequestAddress = computed(() => otherBranch.value && getPullRequestAddress(otherBranch.value))
 
 const isSpaceListOpen = ref(true)
+const isAdmin = computed(() => me.value?.user?.isAdmin ?? false)
+/** While loading, the name isn't shown, because it would change right after. */
+const isTeamKnown = computed(() => currentTeam.value !== undefined || isOverviewLoaded.value)
 
 onMounted(loadOverview)
 
 function openTeamMenu(event: MouseEvent) {
-  openChoices(event, teams.value.map((team) => ({
-    label: team.name,
-    isChosen: team === currentTeam.value,
-    action: () => changeTeam(team.slug),
-  })))
+  const team = currentTeam.value
+  const teamItems = teams.value.map(({ name, slug }) => ({
+    label: name,
+    isChosen: slug === team?.slug,
+    action: () => changeTeam(slug),
+  }))
+  const otherItems: MenuItem[] = []
+  if (team?.isMember) {
+    otherItems.push({ label: 'Team settings', icon: Settings, action: () => router.push(`/teams/${team.slug}`) })
+  }
+  if (isAdmin.value) otherItems.push({ label: 'New team', icon: Users, action: addTeam })
+  openWideMenu(event, [teamItems, otherItems])
 }
 
 async function changeTeam(slug: string) {
@@ -47,24 +59,24 @@ function isOpenSpace(slug: string) {
 
 <template>
   <aside class="side">
-    <button v-if="teams.length > 1" class="head" title="Change the team" @click="openTeamMenu">
-      <TeamLogo :team="currentTeam" :size="36" />
-      <span class="grow">
-        <strong class="truncate">{{ currentTeam?.name }}</strong>
-        <span class="meta truncate">{{ organisationName }}</span>
-      </span>
-      <ChevronsUpDown class="icon small" />
-    </button>
-    <RouterLink v-else to="/" class="head">
-      <TeamLogo :team="currentTeam" :size="36" />
-      <span class="grow">
-        <strong class="truncate">{{ organisationName }}</strong>
-        <span v-if="isOverviewLoaded" class="meta truncate">
-          {{ formatCount(spaces.length, 'space') }} · {{ formatCount(totalPageCount, 'page') }}
+    <div class="top">
+      <button
+        class="head"
+        :class="{ loading: !isTeamKnown }"
+        :disabled="teams.length === 0 && !isAdmin"
+        title="Team menu"
+        aria-haspopup="menu"
+        @click="openTeamMenu"
+      >
+        <TeamLogo :team="currentTeam" :size="36" />
+        <span class="grow">
+          <strong class="truncate">{{ currentTeam?.name ?? organisationName }}</strong>
+          <span v-if="currentTeam" class="meta truncate">{{ organisationName }}</span>
         </span>
-        <span v-else class="meta truncate">Loading…</span>
-      </span>
-    </RouterLink>
+        <ChevronsUpDown class="icon small" />
+      </button>
+      <UserMenuButton class="narrow-only" />
+    </div>
     <button class="search-button" @click="openSearch">
       <Search class="icon small" />
       <span class="grow">Search</span>
@@ -125,13 +137,6 @@ function isOpenSpace(slug: string) {
         </div>
       </template>
     </nav>
-
-    <footer>
-      <RouterLink v-if="currentTeam?.isMember" :to="`/teams/${currentTeam.slug}`" class="side-row">
-        <Settings class="icon" />Team settings
-      </RouterLink>
-      <RouterLink to="/account" class="side-row"><User class="icon" />Account settings</RouterLink>
-    </footer>
   </aside>
 </template>
 
@@ -143,17 +148,22 @@ function isOpenSpace(slug: string) {
   background: var(--side);
 }
 
+.top { display: flex; align-items: center; margin: 0.5rem 0.5rem 0.25rem; }
+.narrow-only { display: none; }
+
 .head {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 0.625rem;
-  margin: 0.5rem 0.5rem 0.25rem;
+  min-width: 0;
   padding: 0.375rem 0.5rem;
   border-radius: 0.75rem;
   text-align: left;
 }
 
 .head:hover { background: var(--hover); }
+.head.loading { visibility: hidden; }
 
 .head strong {
   display: block;
@@ -226,7 +236,9 @@ function isOpenSpace(slug: string) {
   .space .add { top: 0; }
 }
 
-footer { padding: 0.5rem; border-top: 1px solid var(--line); }
+@media (max-width: 820px) {
+  .narrow-only { display: block; }
+}
 </style>
 
 <!-- Not scoped, because TreeList uses it too. -->

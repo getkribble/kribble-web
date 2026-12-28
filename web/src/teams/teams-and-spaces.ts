@@ -16,8 +16,6 @@ const EMPTY_OVERVIEW: Overview = { spaces: [], changes: [] }
 export const overview = shallowRef(EMPTY_OVERVIEW)
 export const isOverviewLoaded = ref(false)
 
-export const totalPageCount = computed(() => overview.value.spaces.reduce((sum, space) => sum + space.pages, 0))
-
 let runningLoad: Promise<void> | null = null
 
 /** The sidebar and the home page call this at the same time, and share one request. */
