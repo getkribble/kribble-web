@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      docker:
+        description: Also push the Docker image, which has no draft
+        type: boolean
+        default: false
+      npm:
+        description: Also publish the command line to npm, which has no draft
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the version, and check that it isn't released yet
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version product.json)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::error::v$version is already released. Change the version in product.json."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with: { version: 11 }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version }
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - name: Install bsdtar for the archive
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libarchive-tools
+      - name: Build the server and the command line
+        run: |
+          node build.mjs
+          node installer/build.mjs
+          mkdir npm-package
+          npm pack ./dist/engine --pack-destination npm-package
+
+      - uses: actions/upload-artifact@v7
+        with: { name: files, path: dist/release/*.tar.gz, if-no-files-found: error, retention-days: 1 }
+      - uses: actions/upload-artifact@v7
+        with: { name: npm-package, path: npm-package, if-no-files-found: error, retention-days: 1 }
+
+  draft:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: files, path: files }
+      - name: Create the draft
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          sha256sum -- * > SHA256SUMS
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "$VERSION" --generate-notes -- *
+
+  docker:
+    if: inputs.docker
+    needs: [version, draft]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/getkribble/kribble
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and push the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+          docker push --all-tags "$IMAGE"
+
+  npm:
+    if: inputs.npm
+    needs: draft
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: npm-package, path: npm-package }
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, registry-url: 'https://registry.npmjs.org' }
+      - run: npm publish ./npm-package/*.tgz --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

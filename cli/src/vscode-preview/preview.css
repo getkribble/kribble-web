@@ -1,0 +1,21 @@
+/*
+ * The styles of the page are in the layer "page". This undoes those of VS Code for headings, tables, the line of the
+ * cursor and so on. The id is in no page, and makes this stronger than all of them.
+ */
+:is(.page, #none), :is(.page, #none) *, :is(.page, #none) *::before, :is(.page, #none) *::after { all: revert-layer; }
+
+html:has(.page-preview) { all: revert-layer; background: none; }
+body:has(.page-preview) { margin: 0; padding: 0; font: inherit; }
+
+.page-preview {
+  min-height: 100vh;
+  padding: 2.5rem max(2rem, calc((100% - var(--page-width)) / 2)) 50vh;
+  background: var(--page-background);
+}
+
+@media (max-width: 1050px) {
+  .page-preview { padding: 1.5rem max(1rem, calc((100% - var(--page-width)) / 2)) 50vh; }
+}
+
+/* VS Code's button. The page has its own. */
+:is(.page, #none) .code-block-copy-button { display: none; }

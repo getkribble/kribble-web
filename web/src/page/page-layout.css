@@ -1,0 +1,21 @@
+.note { display: flex; justify-content: center; padding: 2.5rem 2rem 6rem; }
+
+.column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: var(--page-width);
+  min-height: calc(100dvh - var(--bar) - 8.5rem); /* to the bottom of the window, for SaveBar */
+}
+
+.note > aside { flex: none; width: 20rem; padding-left: 1.5rem; }
+
+@media (max-width: 1200px) {
+  .note > aside { width: 16rem; }
+}
+
+@media (max-width: 1050px) {
+  .note { display: block; padding: 1.5rem 1rem 5.5rem; }
+  .column { max-width: none; min-height: calc(100dvh - var(--bar) - 7rem); }
+  .note > aside { width: auto; padding: 0; }
+}

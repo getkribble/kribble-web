@@ -1,0 +1,10 @@
+{
+  "name": "@kribble/cli",
+  "description": "Command line for Kribble: edit pages as files, and connect editors and AI apps.",
+  "license": "MIT",
+  "homepage": "https://getkribble.com",
+  "repository": { "type": "git", "url": "git+https://github.com/getkribble/kribble-web.git", "directory": "cli" },
+  "type": "module",
+  "engines": { "node": ">=22.22" },
+  "files": ["bin", "assets", "live-page", "vscode-preview", "editor-grammars", "third-party-licenses.md"]
+}

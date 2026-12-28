@@ -1,0 +1,71 @@
+/* The live page beside an editor has these too (cli/build-page-styles.mjs). */
+
+:root {
+  color-scheme: light;
+
+  /* The width of the text of a page. */
+  --page-width: 52rem;
+  /* The height of the top bar. */
+  --bar: 3rem;
+
+  /* Backgrounds. --ink is for translucent lines and tints: rgb(var(--ink) / 0.08). */
+  --paper: #ffffff;
+  --raised: #ffffff;
+  --soft: #f4f5f9;
+  --side: #f4f5f7;
+  --ink: 36 41 47;
+
+  --text: #24292f;
+  --text-soft: #4b535d;
+  --text-quiet: #5f6873;
+  --text-faint: #66707b;
+
+  --accent: #d97706;
+  --accent-deep: #b45309;
+  --accent-text: #b45309;
+  --danger: #dc2626;
+  --good: #16a34a;
+  --agent: #7c3aed;
+
+  --line: rgb(var(--ink) / 0.08);
+  --hover: rgb(var(--ink) / 0.045);
+  --chosen: rgb(var(--ink) / 0.075);
+  --shadow: 0 1px 2px rgb(28 25 23 / 0.06), 0 14px 36px -10px rgb(28 25 23 / 0.22);
+
+  /* --sans is for the interface and text, --display for titles, and --mono for code and keys. */
+  --sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --display: 'Fraunces Variable', Fraunces, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.dark {
+  color-scheme: dark;
+  --paper: #1a1c22;
+  --raised: #23262e;
+  --soft: #22252d;
+  --side: #16181d;
+  --ink: 255 255 255;
+
+  --text: #d5d9e2;
+  --text-soft: #b8bec9;
+  --text-quiet: #98a0b0;
+  --text-faint: #828b9d;
+
+  --accent-text: #f0a03a;
+  --danger: #f87171;
+  --good: #4ade80;
+  --agent: #a78bfa;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 44px -12px rgb(0 0 0 / 0.7);
+}
+
+/* The variables of page.css, which styles the content of pages in the app and on sites. */
+:root, .dark {
+  --page-ink: var(--ink);
+  --page-soft: var(--soft);
+  --page-text: var(--text);
+  --page-muted: var(--text-quiet);
+  --page-background: var(--paper);
+  --page-accent: var(--accent);
+  --page-link: var(--accent-text);
+  --page-heading: var(--display);
+}

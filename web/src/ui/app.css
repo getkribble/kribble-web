@@ -1,0 +1,346 @@
+@import './colours.css';
+@import './elements.css';
+
+/* ---- scrollbars ---- */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgb(168 162 158 / 0.25); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(168 162 158 / 0.5); }
+
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.dark .grain { background-image: none; }
+
+/* ---- text ---- */
+
+.title, .dialog h2 {
+  font-family: var(--display);
+  font-variation-settings: 'SOFT' 50, 'opsz' 72;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.title { font-size: 2.6rem; }
+
+.subtitle {
+  font: italic 1.125rem/1.5 var(--display);
+  font-variation-settings: 'SOFT' 50, 'opsz' 72;
+  color: var(--text-quiet);
+}
+
+/* Facts: versions, dates, counts. */
+.meta {
+  font-size: 12px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+/* The line of facts above a page or folder. The words between the facts are in <i>. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+}
+
+.facts i { font-style: normal; color: var(--text-faint); }
+
+.label {
+  margin-bottom: 0.75rem;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.quiet { color: var(--text-quiet); }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Names from users can be long: they wrap, and only extremely long ones are cut off. */
+.name-lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.row { display: flex; align-items: center; gap: 0.6rem; }
+.end { justify-content: flex-end; }
+.grow { flex: 1; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+
+/* ---- controls ---- */
+
+button:disabled { opacity: 0.4; }
+
+/* .bare is for icons and less important actions. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgb(var(--ink) / 0.14);
+  border-radius: 0.5rem;
+  background: var(--raised);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+
+.button:hover:not(:disabled) { background: var(--soft); }
+.dark .button { background: rgb(255 255 255 / 0.05); }
+.dark .button:hover:not(:disabled) { background: rgb(255 255 255 / 0.09); }
+
+.button.primary, .dark .button.primary {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--paper);
+}
+
+.button.primary:hover:not(:disabled) { background: #000; }
+.dark .button.primary:hover:not(:disabled) { background: #fff; }
+.button.danger, .dark .button.danger { border-color: transparent; background: #dc2626; color: #fff; }
+.button.danger:hover:not(:disabled) { background: #b91c1c; }
+.button.accent, .dark .button.accent { border-color: transparent; background: var(--accent-deep); color: #fff; }
+.button.accent:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-deep) 88%, #000); }
+
+.bare {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.5rem;
+  font-size: 13px;
+  color: var(--text-soft);
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+
+.bare:hover:not(:disabled), .bare[aria-expanded='true'] { background: var(--hover); color: var(--text); }
+.bare.danger:hover { color: var(--danger); }
+
+.bare.square {
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--text-quiet);
+}
+
+.icon { width: 1rem; height: 1rem; flex: none; }
+.icon.small { width: 0.875rem; height: 0.875rem; }
+.icon.tiny { width: 0.75rem; height: 0.75rem; }
+
+.field {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-soft);
+}
+
+.field small {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-quiet);
+}
+
+.input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(var(--ink) / 0.14);
+  border-radius: 0.5rem;
+  background: var(--raised);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.dark .input { background-color: rgb(255 255 255 / 0.04); }
+.field .input { margin-top: 0.375rem; }
+.input::placeholder { color: var(--text-faint); }
+
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 15%, transparent);
+}
+
+kbd {
+  padding: 0.1rem 0.35rem;
+  border: 1px solid rgb(var(--ink) / 0.12);
+  border-radius: 0.25rem;
+  font: 10px/1.4 var(--mono);
+  color: var(--text-quiet);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0 0.4rem;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--agent) 11%, transparent);
+  color: var(--agent);
+}
+
+/* ---- menus and dialogs ---- */
+
+.floating {
+  border: 1px solid rgb(var(--ink) / 0.1);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  color: inherit;
+}
+
+.dialog {
+  width: min(460px, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 3rem);
+  padding: 1.5rem;
+  border-radius: 1rem;
+  overflow-y: auto;
+}
+
+.dialog::backdrop { background: rgb(28 25 23 / 0.24); backdrop-filter: blur(3px); }
+.dark .dialog::backdrop { background: rgb(8 7 6 / 0.55); }
+.dialog h2 { font-size: 1.4rem; }
+.dialog .input:not(:focus) { border-color: transparent; background-color: var(--hover); }
+
+/* ---- lists and sheets ---- */
+
+.rows { border-top: 1px solid var(--line); }
+.rows > li { border-bottom: 1px solid var(--line); }
+
+/* What doesn't fit beside the text of a row wraps below it, such as the buttons on a phone. */
+.rows .row { flex-wrap: wrap; }
+.rows .row > .grow { flex-basis: 11rem; }
+.rows .row > button { margin-left: auto; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.sheet {
+  overflow: hidden;
+  border: 1px solid rgb(var(--ink) / 0.09);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.04);
+}
+
+.dark .sheet { background: rgb(255 255 255 / 0.025); }
+.sheet > div { padding: 1.4rem 1.5rem; }
+.sheet h2 { margin-bottom: 0.25rem; font-size: 15px; font-weight: 600; }
+.sheet .rows { border-top: 0; }
+.sheet .rows strong { display: block; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.sheet .rows .meta { display: block; overflow-wrap: anywhere; }
+.sheet .rows .quiet { display: block; font-size: 12.5px; }
+.sheet .rows .select { width: auto; padding-block: 0.3rem; font-size: 13px; }
+.sheet .rows > li { padding: 0.8rem 1.5rem; }
+.sheet .rows > li:last-child { border-bottom: 0; }
+.sheet > div + .rows { border-top: 1px solid var(--line); }
+
+.sheet > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  min-height: 3.25rem;
+  padding: 0.6rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background: var(--soft);
+  font-size: 12.5px;
+  color: var(--text-quiet);
+}
+
+.sheet > footer > .button { margin-left: auto; }
+.dark .sheet > footer { background: rgb(255 255 255 / 0.02); }
+.sheet.dangerous { border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
+
+.sheet.dangerous > footer {
+  border-color: color-mix(in srgb, var(--danger) 15%, transparent);
+  background: color-mix(in srgb, var(--danger) 4%, transparent);
+}
+
+/* ---- narrow screens and touch ---- */
+
+/* Hidden on narrow screens, such as the text of a button that also has an icon and a title. */
+@media (max-width: 1100px) {
+  .wide-only { display: none !important; }
+}
+
+/* Phones have no space to spare around a sheet. */
+@media (max-width: 600px) {
+  .sheet > div { padding: 1.1rem 1rem; }
+  .sheet .rows > li { padding: 0.8rem 1rem; }
+  .sheet > footer { padding: 0.6rem 1rem; }
+  .actions { gap: 0.25rem; }
+  .actions > .button + .button { margin-left: 0.25rem; }
+}
+
+/* Touch needs more space than a mouse. The size of html scales everything in rem. */
+@media (pointer: coarse) {
+  html { font-size: 16px; }
+  :root { --bar: 3.5rem; }
+  .bare, .button { min-height: 2.75rem; font-size: 15px; }
+  .bare.square { flex: none; width: 2.75rem; height: 2.75rem; }
+  .icon { width: 1.25rem; height: 1.25rem; }
+  .icon.small { width: 1.125rem; height: 1.125rem; }
+  .icon.tiny { width: 1rem; height: 1rem; }
+  .meta { font-size: 13px; }
+  .label { font-size: 15px; }
+  .field { font-size: 15px; }
+  .field small { font-size: 13.5px; }
+  kbd { display: none; }
+
+  /* iPhones zoom in on a field with smaller text. */
+  .input, input, textarea { font-size: 16px !important; }
+}
+
+/* ---- animations ---- */
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.96); }
+}
+
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+main > * { animation: appear 0.2s ease-out; }
+/* Phones animate a swipe back themselves. router.ts sets this class. */
+.history-navigation main > * { animation: none; }
+.dialog[open], .search[open] { animation: pop 0.16s ease-out; }
+.dialog[open]::backdrop, .search[open]::backdrop { animation: fade 0.16s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

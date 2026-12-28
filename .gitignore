@@ -1,0 +1,8 @@
+dist/
+node_modules/
+bin/
+obj/
+web/test-results/
+generators/*/work/
+*.user
+.vs/

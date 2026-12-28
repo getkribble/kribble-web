@@ -1,0 +1,4 @@
+# CodeMirror loops forever on input right before a table or a diagram.
+# Remove the patch when a version after 6.44.4 has the fix.
+patchedDependencies:
+  '@codemirror/view@6.44.4': patches/@codemirror__view@6.44.4.patch

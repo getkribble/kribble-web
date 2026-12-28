@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <EmbeddedResource Include="Shared/Migrations/*.sql" />
+    <Content Include="../../product.json" Link="product.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="third-party-licenses.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
+    <PackageReference Include="Novell.Directory.Ldap.NETStandard" Version="4.1.0" />
+    <PackageReference Include="Npgsql" Version="10.0.*" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+  </ItemGroup>
+</Project>

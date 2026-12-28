@@ -1,0 +1,16 @@
+name: notes # part of the volume's name, so another one starts with an empty database
+services:
+  database:
+    image: postgres:16-alpine
+    ports: ['127.0.0.1:5455:5432']
+    environment:
+      POSTGRES_DB: notes
+      POSTGRES_USER: notes
+      POSTGRES_PASSWORD: notes
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U notes
+      interval: 1s
+      retries: 60
+volumes:
+  database:

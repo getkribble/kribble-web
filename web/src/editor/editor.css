@@ -1,0 +1,283 @@
+/* These styles follow page.css, so that a page looks almost the same while it is edited. */
+
+/* CodeMirror briefly adds a very wide line to measure text. Without the clip, the page becomes too
+   wide on a phone and scrolls away. */
+.editor { overflow-x: clip; }
+
+.editor .cm-editor { font-size: 16px; color: var(--page-text); }
+.editor .cm-editor.cm-focused { outline: none; }
+
+/* CodeMirror makes this a flexbox, which gets wider than a phone in Safari with a long headline. */
+.editor .cm-scroller {
+  display: block !important;
+  font-family: inherit;
+  line-height: 1.6;
+  overflow: visible;
+}
+
+.editor .cm-content { padding: 0 0 30vh; caret-color: var(--page-text); }
+.editor .cm-line { padding: 0; }
+.editor .cm-placeholder { color: var(--page-muted); }
+
+/* As high as the space between two paragraphs of a page, which is 1em. */
+.editor .cm-editor { --blank-line: 16px; }
+.editor .cm-blank { line-height: var(--blank-line); }
+.editor .cm-blank.cm-after-heading { line-height: 11.2px; }
+.editor .cm-h1 + .cm-blank { line-height: 13.5px; }
+
+/* With the empty line before it, the space above a heading is that of page.css. */
+.editor .cm-heading { font-weight: 600; line-height: 1.3; padding-top: calc(1.5em - var(--blank-line)); }
+.editor .cm-heading:first-child { padding-top: 0; }
+
+.editor .cm-h1, .editor .cm-h2, .editor .cm-h3 {
+  font-family: var(--page-heading);
+  font-variation-settings: 'SOFT' 50, 'opsz' 72;
+}
+
+.editor .cm-h1 { font-size: 2.125em; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
+
+/* CodeMirror's mark beside hidden text, which would make the line of a heading higher. */
+.editor .cm-heading .cm-widgetBuffer { height: 0.8em; }
+
+/* A page with only the mark of its title. */
+.editor .cm-nameless::after { content: 'Untitled'; color: var(--page-marker); }
+.editor .cm-h2 { font-size: 1.75em; line-height: 1.25; padding-top: calc(1.4em - var(--blank-line)); letter-spacing: -0.015em; }
+.editor .cm-h3 { font-size: 1.375em; }
+.editor .cm-h4 { font-size: 1.12em; }
+
+.editor .cm-bold { font-weight: 700; }
+.editor .cm-italic { font-style: italic; }
+.editor .cm-strike { text-decoration: line-through; }
+/* The markup on the line with the cursor, less prominent than the text. */
+.editor .cm-mark { color: var(--page-marker); font-weight: 400; }
+
+.editor .cm-link { color: var(--page-link); text-decoration: underline; text-underline-offset: 2px; }
+
+.editor .cm-code {
+  box-decoration-break: clone;
+  font-family: var(--page-mono);
+  font-variant-ligatures: none;
+  font-size: 0.84em;
+  background: var(--page-soft);
+  color: var(--page-code);
+  padding: 0.15em 0.4em;
+  border-radius: 0.375em;
+}
+
+.editor .cm-item { padding-left: calc(var(--depth) * 1.5em); text-indent: -1.5em; }
+.editor .cm-item-text { padding-left: calc(var(--depth) * 1.5em); }
+.editor .cm-line:not(.cm-blank) + .cm-item { padding-top: 0.25em; }
+
+.editor :is(.cm-bullet, .cm-marker) {
+  display: inline-block;
+  min-width: 1.22em;
+  text-align: right;
+  white-space: normal; /* ignores the spaces of a nested item */
+  text-indent: 0;
+  color: var(--page-marker);
+}
+
+.editor .cm-checkbox { margin: 0 0.22em 0.15em 0; }
+
+.editor .cm-quote {
+  position: relative;
+  padding: 0.75em 1.25em 0.75em 2em;
+  border-left: 4px solid var(--page-line);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: var(--page-soft);
+  font-style: italic;
+}
+
+.editor .cm-quote::before {
+  content: '\201C';
+  position: absolute;
+  left: 0.25em;
+  top: -0.05em;
+  font: 2.4em/1 Georgia, serif;
+  color: rgb(var(--page-ink) / 0.2);
+}
+
+.editor .cm-callout {
+  --tone: var(--page-note);
+  --icon: var(--page-note-icon);
+  position: relative;
+  padding: 0.75em 1em 0.75em 2.6em;
+  border-left: 3px solid var(--tone);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tone) 7%, transparent);
+}
+
+.editor .cm-callout::before {
+  content: '';
+  position: absolute;
+  left: 0.85em;
+  top: 0.95em;
+  width: 1.1em;
+  height: 1.1em;
+  background: var(--tone);
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.editor .cm-callout.cm-tip { --tone: var(--page-tip); --icon: var(--page-tip-icon); }
+.editor .cm-callout.cm-important { --tone: var(--page-important); --icon: var(--page-important-icon); }
+.editor .cm-callout.cm-warning { --tone: var(--page-warning); --icon: var(--page-warning-icon); }
+.editor .cm-callout.cm-caution { --tone: var(--page-caution); --icon: var(--page-caution-icon); }
+.editor .cm-callout-title { font-size: 0.875em; font-weight: 600; color: color-mix(in srgb, var(--tone) 80%, var(--page-text)); }
+
+.editor .cm-source, .editor .cm-code-line {
+  font-family: var(--page-mono);
+  font-variant-ligatures: none;
+  font-size: 0.875em;
+  line-height: 1.6;
+  font-style: normal; /* also in a quote */
+  background: var(--page-soft);
+  padding: 0 16px;
+}
+
+.editor .cm-code-line.cm-first { border-radius: 8px 8px 0 0; }
+.editor .cm-code-line.cm-last { border-radius: 0 0 8px 8px; }
+
+/* The opening and closing lines of code are as high as the space around code on a page. */
+.editor .cm-code-line.cm-fence { font-size: 0.72em; line-height: 18px; padding-inline: 16px; color: var(--page-muted); }
+
+/* The language is at the right. A file name has the same strip above the code as on a page. */
+.editor .cm-code-line.cm-fence .cm-label { float: right; }
+.editor .cm-code-line.cm-named {
+  padding-block: 8px 26px;
+  background: linear-gradient(var(--page-soft) 34px, var(--page-line) 34px 35px, var(--page-soft) 0);
+}
+.editor .cm-code-line.cm-named .cm-label { float: none; }
+
+.editor .cm-code-line.cm-drawing-line.cm-first { padding-top: 8px; font-size: 0.875em; line-height: 1.6; }
+.editor .cm-code-line.cm-drawing-line.cm-last { border-radius: 0; }
+.editor .cm-code-line.cm-drawing-line .cm-label { float: none; }
+.editor .cm-full-screen { float: right; width: 30px; height: 30px; margin: -3px -10px -6px 0; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.editor .cm-full-screen::before { content: ''; display: block; height: 100%; background: var(--page-muted); mask: var(--page-full-screen-icon) center / 15px no-repeat; }
+.editor .cm-full-screen:hover { background: rgb(var(--page-ink) / 0.08); }
+.editor .cm-drawing-line.cm-last + .cm-rendered { padding: 0 16px 16px; border-radius: 0 0 8px 8px; background: var(--page-soft); }
+
+/* A table with the cursor in it looks like the rendered one, with visible pipes. */
+.editor .cm-table-frame { overflow-x: auto; border: 1px solid var(--page-line); border-radius: 0.375rem; }
+.editor .cm-table { display: table; width: 100%; border-collapse: collapse; }
+.editor .cm-table > .cm-line { display: table-row; }
+.editor .cm-table > .cm-line:first-child { background: rgb(var(--page-ink) / 0.02); }
+.editor .cm-table > .cm-line + .cm-line { border-top: 1px solid var(--page-line); }
+/* The pipe floats, so that the lines of a long text are aligned. Text breaks like on a page: CodeMirror would also
+   break words, and make their column narrow. */
+.editor .cm-cell {
+  display: table-cell;
+  padding: 0.4em 0.7em;
+  vertical-align: top;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.editor .cm-pipe { float: left; width: 0.7em; margin-left: -0.7em; }
+.editor .cm-header { font-size: 0.9em; font-weight: 600; }
+.editor .cm-dashes { padding-block: 0; line-height: 18px; word-break: break-all; color: var(--page-marker); }
+.editor .cm-center { text-align: center; }
+.editor .cm-right { text-align: right; }
+
+.editor .cm-block { padding: 0 20px; border: 1px solid var(--page-line); border-radius: 0.5rem; }
+
+.editor .cm-block-open {
+  margin-inline: -20px;
+  padding: 0 20px 8px;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: linear-gradient(var(--page-soft) 34px, var(--page-line) 34px 35px, transparent 0);
+  font: 11.5px/36px var(--page-mono);
+  font-variant-ligatures: none;
+  color: var(--page-muted);
+}
+
+.editor .cm-block-close { font: 11.5px/20px var(--page-mono); font-variant-ligatures: none; }
+.editor .cm-title { font: 600 1rem var(--sans); color: var(--page-text); }
+.editor .cm-part { font-size: 1em; line-height: 1.6; padding-top: 0.35em; }
+
+.editor .cm-label { font: inherit; text-indent: 0; }
+
+/* CodeMirror measures the box, so the margins of its content have to be inside. */
+/* CodeMirror breaks long words anywhere, which would make table columns narrower than on a page. */
+.editor .cm-editor .cm-rendered > * { margin-block: 0; } /* the empty lines around it are the space */
+.editor .cm-after-heading + .cm-rendered { padding-top: 4.8px; } /* on a page, a block is further from a heading than text is */
+.editor .cm-rendered { display: flow-root; cursor: text; white-space: normal; word-break: normal; overflow-wrap: break-word; }
+.editor .cm-rendered :is(button, summary) { cursor: pointer; }
+
+.editor .cm-picture {
+  max-width: 100%;
+  border-radius: 6px;
+  display: block;
+  margin: 0.3em 0;
+}
+
+.editor .cm-divider {
+  display: inline-block;
+  width: 100%;
+  border-top: 1px solid var(--page-line);
+  vertical-align: middle;
+}
+
+/* The settings are in the space above the title, so that the title doesn't move. */
+.editor:has(.cm-settings) { margin-top: -24px; }
+.editor .cm-settings {
+  color: var(--page-muted);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editor .cm-settings + .cm-blank { line-height: 8px; }
+.editor .cm-settings:not(:has(+ .cm-blank)) { padding-bottom: 8px; }
+.editor .cm-settings ~ .cm-h1 { padding-top: 0; }
+
+.editor .cm-tooltip {
+  border: 1px solid rgb(var(--ink) / 0.1);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.editor .cm-tooltip-autocomplete > ul {
+  max-height: 19rem !important;
+  min-width: 17rem;
+  padding: 0.25rem;
+  font: 13px var(--sans) !important;
+}
+
+.editor .cm-tooltip-autocomplete > ul > li {
+  display: grid;
+  gap: 1px;
+  padding: 0.4rem 0.625rem !important;
+  border-radius: 0.5rem;
+  line-height: 1.35 !important;
+  font-weight: 500;
+}
+
+.editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: rgb(var(--ink) / 0.055) !important;
+  color: var(--text) !important;
+}
+
+/* The on-screen keyboard covers half of a phone. */
+@media (pointer: coarse) {
+  .editor .cm-tooltip-autocomplete > ul { max-height: 11.5rem !important; }
+  .editor .cm-tooltip-autocomplete > ul > li { padding-block: 0.6rem !important; }
+}
+
+.editor .cm-completionIcon { display: none; }
+.editor .cm-completionMatchedText { text-decoration: none; color: var(--accent-text); }
+
+.editor .cm-completionDetail {
+  margin: 0 !important;
+  font-size: 11.5px;
+  font-style: normal !important;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.editor .cm-panels { border-color: var(--line); background: var(--soft); color: inherit; }
+
+.upload-mark { color: var(--text-faint); }

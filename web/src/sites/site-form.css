@@ -1,0 +1,24 @@
+.items { display: grid; gap: 0.5rem; margin-top: 0.9rem; }
+.items li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.items li > .icon { flex: none; opacity: 0.55; }
+
+/* Without enough width, the second field and the buttons wrap below the first field. */
+.items .input {
+  flex: 1 1 11rem;
+  min-width: 0;
+  padding-block: 0.35rem;
+  font-size: 13px;
+}
+
+.add-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.6rem 0 0 -0.5rem;
+}
+
+button:disabled { opacity: 0.35; pointer-events: none; }
+
+@media (max-width: 600px) {
+  .items { gap: 1.1rem; }
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=Kribble
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=kribble
+WorkingDirectory=/opt/kribble/server
+ExecStart=/usr/bin/env dotnet Server.dll
+SyslogIdentifier=kribble
+Restart=on-failure
+RestartSec=5
+
+# Write access only where its user has it, and never to the system or to home folders.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

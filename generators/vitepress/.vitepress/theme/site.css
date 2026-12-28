@@ -1,0 +1,75 @@
+/* The colours are those of Kribble's web app. site.json can override the variables that start with --site-. */
+:root {
+  --vp-font-family-base: 'Inter Variable', Inter, system-ui, sans-serif;
+  --vp-font-family-mono: var(--page-mono);
+  --page-heading: var(--site-heading-font, 'Fraunces Variable', Fraunces, 'Iowan Old Style', Georgia, serif);
+
+  /* 1 is for texts, which need a darker colour than areas to be readable. */
+  --vp-c-brand-1: color-mix(in srgb, var(--site-colour, #d97706) 80%, black);
+  --vp-c-brand-2: var(--vp-c-brand-1);
+  --vp-c-brand-3: var(--vp-c-brand-1);
+  --vp-c-brand-soft: color-mix(in srgb, var(--site-colour, #d97706) 14%, transparent);
+
+  --vp-c-bg: var(--site-background, #ffffff);
+  --vp-c-bg-alt: color-mix(in srgb, var(--vp-c-bg) 95%, #24334d);
+  --vp-c-bg-elv: color-mix(in srgb, var(--vp-c-bg) 50%, white);
+  --vp-c-bg-soft: color-mix(in srgb, var(--vp-c-bg) 95%, #24334d);
+  --vp-c-text-1: #24292f;
+  --vp-c-text-2: #4b535d;
+  --vp-c-text-3: #66707b;
+  --vp-c-divider: rgb(36 41 47 / 0.1);
+  --vp-c-gutter: var(--vp-c-divider);
+}
+.dark {
+  --vp-c-brand-1: color-mix(in srgb, var(--site-colour, #d97706) 65%, white);
+
+  --vp-c-bg: var(--site-dark-background, #1a1c22);
+  --vp-c-bg-alt: color-mix(in srgb, var(--vp-c-bg) 86%, black);
+  --vp-c-bg-elv: color-mix(in srgb, var(--vp-c-bg) 95%, white);
+  --vp-c-bg-soft: color-mix(in srgb, var(--vp-c-bg) 96%, white);
+  --vp-c-text-1: #d5d9e2;
+  --vp-c-text-2: #b8bec9;
+  --vp-c-text-3: #98a0b0;
+  --vp-c-divider: rgb(255 255 255 / 0.09);
+}
+
+/* The variables of page.css, from VitePress' colours. */
+:root, .dark {
+  --page-text: var(--vp-c-text-1);
+  --page-muted: var(--vp-c-text-3);
+  --page-line: var(--vp-c-divider);
+  --page-soft: var(--vp-c-bg-soft);
+  --page-background: var(--vp-c-bg);
+  --page-accent: var(--site-colour, #d97706);
+  --page-link: var(--vp-c-brand-1);
+  --vp-code-bg: rgb(var(--page-ink) / 0.055); /* transparent, for code in a callout */
+  --page-code: var(--vp-c-brand-1);
+  --vp-code-color: var(--page-code);
+}
+
+/* Resets VitePress' styles for markdown. With :where(), page.css can still override this for a block. */
+:where(.vp-doc) :is(.page p, .page ul, .page ol) { margin-top: 0; }
+.vp-doc .page { margin-bottom: 1em; }
+.vp-doc .page h1, .vp-doc .page h2 { border: 0; padding: 0; }
+.vp-doc .page > h1:first-child, .vp-doc .page > h2:first-child { margin-top: 0; }
+.vp-doc .page .lead { margin: 0 0 1.5em; font-size: 1.1em; color: var(--page-muted); }
+.vp-doc .page li + li { margin-top: 0.25em; }
+.vp-doc .page ol.steps > li + li { margin-top: 0; }
+.vp-doc .page tr { background: none; border: 0; }
+.vp-doc .page a.card, .vp-doc .page a.file { color: var(--page-text); text-decoration: none; font-weight: 400; }
+/* VitePress places it lower at an h2, for a line that is removed above. */
+.vp-doc .page .header-anchor { top: 0; font-weight: 400; }
+.vp-doc .page .code pre code { color: inherit; font-size: inherit; }
+.vp-doc .page a.card strong { font-weight: 650; }
+.vp-doc .page table { display: table; margin: 0; }
+.vp-doc .page details > summary { margin: 0; }
+
+/* ---- the menus ---- */
+
+.VPNavBarTitle .title { font-family: var(--page-heading); font-variation-settings: 'SOFT' 50, 'opsz' 36; }
+.VPNavBarTitle .logo { border-radius: 0.3rem; }
+
+/* ---- the search ---- */
+
+.VPLocalSearchBox .excerpt .vp-doc { font-size: 0.8rem; line-height: 1.6; }
+.VPLocalSearchBox .excerpt .copy { display: none; }

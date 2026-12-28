@@ -1,0 +1,9 @@
+**/node_modules
+**/bin
+**/obj
+dist
+generators/*/work
+web/dist
+cli/dist
+web/test-results
+.git
