@@ -133,7 +133,7 @@ public sealed class FileRepository(Database database)
     }
 
     /// <summary>
-    /// True when the hash is used by a file of any space, or by the picture of a user or the organisation.
+    /// True when the hash is used by a file of any space, or by the picture of a user, a team or the organisation.
     /// </summary>
     public Task<bool> IsHashUsedAsync(string hash)
     {
@@ -141,6 +141,7 @@ public sealed class FileRepository(Database database)
             """
             select exists (select from files where hash = @hash)
                 or exists (select from users where picture = @hash)
+                or exists (select from teams where picture = @hash)
                 or exists (select from organisation where picture = @hash)
             """;
 

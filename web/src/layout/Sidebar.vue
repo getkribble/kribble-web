@@ -11,9 +11,9 @@ import { organisationName } from '../session'
 import { addSpace } from '../space/add-space'
 import { spaceKey } from '../space/space'
 import { getSpaceMenu } from '../space/space-menu'
+import TeamLogo from '../teams/TeamLogo.vue'
 import { currentTeam, isOverviewLoaded, loadOverview, showTeam, spaces, teams, totalPageCount } from '../teams/teams-and-spaces'
 import { openChoices, openMenu } from '../ui/open-menu'
-import OrganisationLogo from '../ui/OrganisationLogo.vue'
 import { getDropClass, onDragLeave, onDragOver, onDrop } from './dragging'
 import TreeList from './TreeList.vue'
 
@@ -48,7 +48,7 @@ function isOpenSpace(slug: string) {
 <template>
   <aside class="side">
     <button v-if="teams.length > 1" class="head" title="Change the team" @click="openTeamMenu">
-      <OrganisationLogo :size="36" />
+      <TeamLogo :team="currentTeam" :size="36" />
       <span class="grow">
         <strong class="truncate">{{ currentTeam?.name }}</strong>
         <span class="meta truncate">{{ organisationName }}</span>
@@ -56,7 +56,7 @@ function isOpenSpace(slug: string) {
       <ChevronsUpDown class="icon small" />
     </button>
     <RouterLink v-else to="/" class="head">
-      <OrganisationLogo :size="36" />
+      <TeamLogo :team="currentTeam" :size="36" />
       <span class="grow">
         <strong class="truncate">{{ organisationName }}</strong>
         <span v-if="isOverviewLoaded" class="meta truncate">

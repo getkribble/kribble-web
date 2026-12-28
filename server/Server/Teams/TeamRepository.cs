@@ -3,9 +3,9 @@ using Server.Shared;
 namespace Server.Teams;
 
 /// <summary>
-/// A team, with the caller's membership. Users with a role in one of its spaces also see the team, but aren't members.
+/// A team, with the hash of its picture and the caller's membership. Users with a role in one of its spaces also see the team, but aren't members.
 /// </summary>
-public sealed record Team(Guid Id, string Slug, string Name, bool IsMember, bool IsOwner);
+public sealed record Team(Guid Id, string Slug, string Name, string? Picture, bool IsMember, bool IsOwner);
 
 public sealed record TeamMember(Guid UserId, string Name, string Email, bool IsOwner);
 
@@ -15,7 +15,7 @@ public sealed class TeamRepository(Database database)
 {
     private const string SelectTeams =
         """
-        select t.id, t.slug, t.name, m.user_id is not null as IsMember, coalesce(m.is_owner, false) as IsOwner
+        select t.id, t.slug, t.name, t.picture, m.user_id is not null as IsMember, coalesce(m.is_owner, false) as IsOwner
         from teams t left join team_members m on m.team_id = t.id and m.user_id = @userId
         """;
 
@@ -61,6 +61,11 @@ public sealed class TeamRepository(Database database)
     public Task RenameTeamAsync(Guid id, string name)
     {
         return database.ExecuteAsync("update teams set name = @name where id = @id", new { id, name });
+    }
+
+    public Task SetTeamPictureAsync(Guid id, string? hash)
+    {
+        return database.ExecuteAsync("update teams set picture = @hash where id = @id", new { id, hash });
     }
 
     /// <summary>Throws when the team has spaces.</summary>

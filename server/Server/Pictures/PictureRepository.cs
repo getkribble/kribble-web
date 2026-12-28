@@ -36,12 +36,26 @@ public sealed class PictureRepository(Database database)
         return database.ExecuteAsync("update users set picture = @hash where id = @userId", new { userId, hash });
     }
 
-    /// <summary>True when the hash is used by the picture of a user or the organisation.</summary>
+    /// <summary>The picture of the team that a space belongs to, or else of the organisation. Null when neither has one.</summary>
+    public Task<string?> FindPictureForSpaceAsync(Guid spaceId)
+    {
+        const string sql =
+            """
+            select coalesce(t.picture, organisation.picture)
+            from spaces s join teams t on t.id = s.team_id cross join organisation
+            where s.id = @spaceId
+            """;
+
+        return database.QueryFirstOrDefaultAsync<string>(sql, new { spaceId });
+    }
+
+    /// <summary>True when the hash is used by the picture of a user, a team or the organisation.</summary>
     public Task<bool> IsPictureAsync(string hash)
     {
         const string sql =
             """
             select exists (select from users where picture = @hash)
+                or exists (select from teams where picture = @hash)
                 or exists (select from organisation where picture = @hash)
             """;
 

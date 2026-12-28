@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { SiteSettings } from '../api'
 import Select from '../ui/Select.vue'
-import SitePicture from './SitePicture.vue'
 import { DEFAULT_LOOK, type SiteLook } from './sites'
 
 const look = defineModel<SiteLook>({ required: true })
@@ -26,8 +25,6 @@ function resetColours() {
   <div class="part">
     <h2>Appearance</h2>
     <div class="stack">
-      <SitePicture v-model="look.logo" name="logo" hint="Default: the organisation’s picture" />
-
       <div class="colours">
         <label v-for="{ setting, name } in COLOURS" :key="setting" class="field">
           {{ name }} <input v-model="look[setting]" class="colour" type="color" />

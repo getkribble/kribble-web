@@ -74,7 +74,7 @@ public sealed class SiteSource(
         var settings = site.Settings with
         {
             Logo = await WritePictureAsync(site, site.Settings.Logo, "site-logo", targetFolder)
-                ?? await WriteOrganisationPictureAsync(targetFolder),
+                ?? await WriteDefaultLogoAsync(site, targetFolder),
             Landing = await WriteLandingPicturesAsync(site, targetFolder),
         };
         var siteJson = JsonSerializer.SerializeToNode(settings, JsonSerializerOptions.Web)!.AsObject();
@@ -125,15 +125,15 @@ public sealed class SiteSource(
         return await WritePictureAsync(file.Hash, name + Path.GetExtension(path), targetFolder);
     }
 
-    private async Task<string?> WriteOrganisationPictureAsync(string targetFolder)
+    private async Task<string?> WriteDefaultLogoAsync(Site site, string targetFolder)
     {
-        var organisation = await pictureRepository.GetOrganisationAsync();
-        if (organisation.Picture is null)
+        var picture = await pictureRepository.FindPictureForSpaceAsync(site.SpaceId);
+        if (picture is null)
         {
             return null;
         }
 
-        return await WritePictureAsync(organisation.Picture, "site-logo.png", targetFolder);
+        return await WritePictureAsync(picture, "site-logo.png", targetFolder);
     }
 
     private async Task<string> WritePictureAsync(string hash, string fileName, string targetFolder)

@@ -21,12 +21,14 @@ Bela -> Runbooks: guest
 
 The sidebar, home page and search show one team at a time. To switch teams, click the team name in the top left corner.
 
+A team can have its own picture, which is shown in the top left corner instead of the organisation's. Team owners can add it under **Team settings → General**.
+
 ## Roles
 
 | Role | Permissions |
 | --- | --- |
 | **Team member** | Has the access that each space grants to the team. Can create spaces |
-| **Team owner** | Manages the team's members, [Word templates](word-export.md) and all spaces that are visible to the team |
+| **Team owner** | Manages the team's name, picture, members, [Word templates](word-export.md) and all spaces that are visible to the team |
 | **Space guest** | Has access to a single space, with the role that was assigned there. With the *manage* role, a guest can also add people to the space |
 | **Administrator** | Creates teams and manages the members of every team. The role gives no additional access to pages |
 

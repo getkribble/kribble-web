@@ -3,13 +3,17 @@ import { Plus, X } from '@lucide/vue'
 import { computed, reactive } from 'vue'
 import type { Site, SiteChanges } from '../api'
 import { getFolder } from '../paths'
+import { me } from '../session'
 import { useSpace } from '../space/space'
 import { findFolder, type TreeEntry } from '../space/tree'
+import { currentTeam } from '../teams/teams-and-spaces'
+import Avatar from '../ui/Avatar.vue'
 import { showError } from '../ui/messages'
 import Select from '../ui/Select.vue'
 import SiteLanding from './SiteLanding.vue'
 import SiteLinks from './SiteLinks.vue'
 import SiteLook from './SiteLook.vue'
+import SitePicture from './SitePicture.vue'
 import {
   type SiteFolder, toLandingForm, toLandingPage, toLinkEntry, toLookSettings, toNavItem, toSiteLook,
 } from './sites'
@@ -42,6 +46,8 @@ const form = reactive({
   menu: (settings?.nav ?? []).map(toLinkEntry),
   languages: Object.entries(settings?.languages ?? {}).map(([folder, name]) => ({ folder, name })),
 })
+
+const defaultIcon = computed(() => currentTeam.value?.picture ?? me.value?.organisation.picture)
 
 const slugHint = computed(() => {
   if (form.target) return `Name of the site at ${form.target}`
@@ -156,6 +162,13 @@ async function submit() {
     <div class="stack">
       <h2>{{ site ? site.settings.title : 'Publish a site' }}</h2>
       <label class="field">Title <input v-model="form.title" class="input" required maxlength="100" /></label>
+      <div class="field">
+        Icon
+        <SitePicture v-model="form.look.logo" name="icon" is-icon class="icon-choice">
+          <Avatar v-if="defaultIcon" :name="form.title" :picture="defaultIcon" :size="40" />
+        </SitePicture>
+        <small>Shown next to the title and in the browser tab. Default: the picture of the team or organisation.</small>
+      </div>
       <label class="field">Description <input v-model="form.description" class="input" /></label>
       <template v-if="!site">
         <label class="field">
@@ -247,5 +260,6 @@ async function submit() {
 <style scoped src="./site-form.css"></style>
 <style scoped>
 .part { border-top: 1px solid var(--line); }
+.icon-choice { margin-top: 0.375rem; }
 .main-language { flex: 1; font-size: 13px; color: var(--text-soft); }
 </style>

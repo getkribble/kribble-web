@@ -21,7 +21,7 @@ public enum SiteStatus
 
 /// <summary>
 /// The owner's settings for a site. The engine reads them from site.json, with the same names. Logo is the path
-/// of a file in the space; the default is the organisation's picture. SocialLinks are addresses that are shown
+/// of a file in the space; the default is the picture of the team or organisation. SocialLinks are addresses that are shown
 /// as icons. Without a landing page, a site starts with the index.md of its folder, or else with its first page.
 /// </summary>
 public sealed record SiteSettings(

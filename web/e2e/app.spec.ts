@@ -765,10 +765,10 @@ test('publishing a site', async ({ page, space, browser }) => {
   await choose(page, 'Visibility', 'Public')
   await page.getByRole('button', { name: 'Folder', exact: true }).click()
   await page.getByLabel('Name', { exact: true }).fill('Handbook')
-  const logoChooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Choose logo' }).click()
-  await (await logoChooser).setFiles({ name: 'our logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(LOGO) })
-  await expect(page.getByRole('img', { name: 'The logo' })).toBeVisible()
+  const iconChooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose icon' }).click()
+  await (await iconChooser).setFiles({ name: 'our icon.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(LOGO) })
+  await expect(page.getByRole('img', { name: 'The icon' })).toBeVisible()
   await page.getByLabel('Light background').fill('#f0f8ff')
   await page.getByLabel('Social links').fill('https://github.com/us\nhttps://git.example.com')
   await page.getByLabel('Footer').fill('© Us')
@@ -923,18 +923,18 @@ test('exporting to Word, plain and with a template', async ({ page, space }, inf
   expect(templateDocument.suggestedFilename()).toBe('Üzemeltetés v1.docx')
 })
 
-test('pictures of a person and of the organisation', async ({ page, space }) => {
-  await page.goto('/account')
-  const photo = await page.evaluate(async () => {
+async function createPhoto(page: Page) {
+  const content = await page.evaluate(() => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 900, height: 500 })
     canvas.getContext('2d')!.fillRect(0, 0, 900, 500)
     return canvas.toDataURL('image/png').split(',')[1]!
   })
-  await page.getByLabel('Picture').setInputFiles({
-    name: 'me.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(photo, 'base64'),
-  })
+  return { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(content, 'base64') }
+}
+
+test('pictures of a person and of the organisation', async ({ page, space }) => {
+  await page.goto('/account')
+  await page.getByLabel('Picture').setInputFiles(await createPhoto(page))
   await expect(page.locator('.picker img')).toBeVisible()
   const pictureSize = await page.locator('.picker img').evaluate(async (image: HTMLImageElement) => {
     await image.decode()
@@ -951,6 +951,40 @@ test('pictures of a person and of the organisation', async ({ page, space }) => 
   await expect(page.locator('.person img')).toBeVisible()
   await page.request.put('/api/organisation', { data: { name: '' } })
   await page.request.delete('/api/me/picture')
+})
+
+test('a team with its own picture', async ({ page, space }) => {
+  const sidebarLogo = page.locator('.side .head img')
+  await page.goto('/teams/team#general')
+  await page.getByLabel('Picture').setInputFiles(await createPhoto(page))
+  await expect(page.locator('.picker img')).toHaveAttribute('src', /^\/api\/pictures\//)
+  await page.goto('/')
+  await expect(sidebarLogo).toHaveAttribute('src', /^\/api\/pictures\//)
+
+  await page.goto(`/s/${space}/-/settings#sites`)
+  await page.getByRole('button', { name: 'Publish a site' }).click()
+  await expect(page.locator('form img')).toHaveAttribute('src', /^\/api\/pictures\//)
+
+  const iconChooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose icon' }).click()
+  await (await iconChooser).setFiles({ ...(await createPhoto(page)), name: 'wide.jpg' })
+  const icon = page.getByRole('img', { name: 'The icon' })
+  await expect(icon).toHaveAttribute('src', /wide\.png$/)
+  // The icon has the whole photo, with transparent edges above and below it.
+  const pixels = await icon.evaluate(async (image: HTMLImageElement) => {
+    await image.decode()
+    const context = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const getOpacity = (x: number, y: number) => context.getImageData(x, y, 1, 1).data[3]
+    return { width: image.naturalWidth, height: image.naturalHeight, top: getOpacity(128, 5), left: getOpacity(1, 128) }
+  })
+  expect(pixels).toEqual({ width: 256, height: 256, top: 0, left: 255 })
+
+  await page.goto('/teams/team#general')
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByRole('button', { name: 'Add picture' })).toBeVisible()
+  await page.goto('/')
+  await expect(sidebarLogo).toHaveAttribute('src', '/icons/192.png')
 })
 
 test('browsers can install the web app', async ({ page }) => {

@@ -1,4 +1,5 @@
 using Server.Accounts;
+using Server.Pictures;
 using Server.Shared;
 using Server.Spaces;
 
@@ -12,6 +13,7 @@ public sealed class TeamService(
     TeamRepository teamRepository,
     AccountRepository accountRepository,
     AccountService accountService,
+    PictureService pictureService,
     SpaceAccess spaceAccess,
     AuditLog auditLog,
     Database database)
@@ -62,7 +64,7 @@ public sealed class TeamService(
             throw new InvalidRequestException("The address of a team can only have lowercase letters, numbers and dashes.");
         }
 
-        var team = new Team(Guid.CreateVersion7(), slug, name.Trim(), IsMember: true, IsOwner: true);
+        var team = new Team(Guid.CreateVersion7(), slug, name.Trim(), Picture: null, IsMember: true, IsOwner: true);
 
         await using var transaction = await database.BeginTransactionAsync();
         try
@@ -86,6 +88,19 @@ public sealed class TeamService(
         var team = await RequireManagerAsync(caller, slug);
         CheckName(name);
         await teamRepository.RenameTeamAsync(team.Id, name.Trim());
+    }
+
+    public async Task SetTeamPictureAsync(Caller caller, string slug, Stream content, CancellationToken cancellationToken)
+    {
+        var team = await RequireManagerAsync(caller, slug);
+        var hash = await pictureService.SavePictureAsync(content, cancellationToken);
+        await teamRepository.SetTeamPictureAsync(team.Id, hash);
+    }
+
+    public async Task DeleteTeamPictureAsync(Caller caller, string slug)
+    {
+        var team = await RequireManagerAsync(caller, slug);
+        await teamRepository.SetTeamPictureAsync(team.Id, null);
     }
 
     public async Task DeleteTeamAsync(Caller caller, string slug)

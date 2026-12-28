@@ -180,6 +180,21 @@ public sealed class PublishingTests(PublishingTestApp app) : IClassFixture<Publi
         Assert.Equal("text/markdown; charset=utf-8", markdown.Content.Headers.ContentType!.ToString());
     }
 
+    [Fact]
+    public async Task A_site_without_its_own_icon_has_the_picture_of_the_team()
+    {
+        byte[] picture = [0x89, .. "PNG\r\n\u001a\n"u8, 0, 0, 0, 13, 1];
+        var team = await app.AddTeam();
+        await app.Admin.Put($"/api/teams/{team}/picture", picture);
+        var space = await app.AddSpace(team);
+        await app.Admin.SaveNote(space, "index.md", "# Home");
+        var request = new { folder = "", slug = "team-icon", target = "", isPublic = false, settings = new { title = "Docs" } };
+        var site = await app.Admin.Post($"/api/spaces/{space}/sites", request);
+        await app.WaitUntilBuilt(space, site.GetText("id"));
+
+        Assert.Equal(picture, await app.Admin.Download("/sites/team-icon/_assets/site-logo.png"));
+    }
+
     [Theory]
     [InlineData("""{ "colour": "red;}body{display:none" }""")]
     [InlineData("""{ "background": "#333333" }""")]

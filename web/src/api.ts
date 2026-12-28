@@ -25,6 +25,8 @@ export interface AddedBlock {
 export interface Team {
   slug: string
   name: string
+  /** The hash of the picture. */
+  picture: string | null
   /** False for a user who only has a role in some of its spaces. */
   isMember: boolean
   isOwner: boolean
@@ -286,7 +288,7 @@ export interface NoteChanged {
   by: string
 }
 
-export type PictureOwner = 'me' | 'organisation'
+export type PictureOwner = 'me' | 'organisation' | `teams/${string}`
 
 async function request(method: string, address: string, body?: unknown) {
   const options: RequestInit = { method }

@@ -175,7 +175,7 @@ async function addTeam() {
             <h2>{{ me?.user?.name }}</h2>
             <p class="quiet">{{ me?.user?.email }}</p>
           </div>
-          <PicturePicker owner="me" :picture="userPicture">
+          <PicturePicker owner="me" :picture="userPicture" @changed="loadMe">
             <Avatar :name="me?.user?.name ?? ''" :picture="userPicture" is-person :size="64" colour="var(--accent)" />
           </PicturePicker>
         </div>
@@ -252,7 +252,7 @@ async function addTeam() {
 
     <form v-else-if="section === 'organisation'" class="sheet" @submit.prevent="renameOrganisation">
       <div class="stack">
-        <PicturePicker owner="organisation" :picture="me?.organisation.picture">
+        <PicturePicker owner="organisation" :picture="me?.organisation.picture" @changed="loadMe">
           <OrganisationLogo :size="64" />
         </PicturePicker>
         <label class="field">

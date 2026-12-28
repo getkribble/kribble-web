@@ -9,8 +9,10 @@ import { getPicture, me } from '../session'
 import Avatar from '../ui/Avatar.vue'
 import { showMessage } from '../ui/messages'
 import { openConfirmation, openDialog } from '../ui/open-dialog'
+import PicturePicker from '../ui/PicturePicker.vue'
 import Select from '../ui/Select.vue'
 import SettingsLayout, { type SettingsSection } from '../ui/SettingsLayout.vue'
+import TeamLogo from './TeamLogo.vue'
 import { loadOverview } from './teams-and-spaces'
 import TemplateSettings from './TemplateSettings.vue'
 
@@ -30,7 +32,7 @@ const TEMPLATES: SettingsSection = {
   name: 'Word templates',
   description: 'Templates for exporting pages of the team’s spaces to Word.',
 }
-const GENERAL: SettingsSection = { id: 'general', name: 'General', description: 'The team’s name.' }
+const GENERAL: SettingsSection = { id: 'general', name: 'General', description: 'The team’s picture and name.' }
 const sections = computed(() => (canManage.value ? [PEOPLE, TEMPLATES, GENERAL] : [PEOPLE]))
 
 onMounted(async () => {
@@ -123,8 +125,12 @@ const form = reactive({ name: '' })
 
 async function renameTeam() {
   await teamApi.renameTeam(form.name)
-  await Promise.all([loadTeam(), loadOverview()])
+  await showChanges()
   showMessage('Saved.')
+}
+
+async function showChanges() {
+  await Promise.all([loadTeam(), loadOverview()])
 }
 
 async function deleteTeam() {
@@ -142,7 +148,14 @@ async function deleteTeam() {
 </script>
 
 <template>
-  <SettingsLayout v-if="team" v-slot="{ section }" :owner="team.name" back-address="/" :sections="sections">
+  <SettingsLayout
+    v-if="team"
+    v-slot="{ section }"
+    :owner="team.name"
+    :picture="team.picture"
+    back-address="/"
+    :sections="sections"
+  >
     <section v-if="section === 'people'" class="sheet">
       <ul class="rows">
         <li v-for="member in members" :key="member.userId" class="row">
@@ -178,6 +191,9 @@ async function deleteTeam() {
     <template v-else>
       <form class="sheet" @submit.prevent="renameTeam">
         <div class="stack">
+          <PicturePicker :owner="`teams/${team.slug}`" :picture="team.picture" @changed="showChanges">
+            <TeamLogo :team="team" :size="64" />
+          </PicturePicker>
           <label class="field">Name <input v-model="form.name" class="input" required maxlength="100" /></label>
         </div>
         <footer>

@@ -90,7 +90,8 @@ public sealed class PictureService(PictureRepository pictureRepository, FileStor
         return new PictureContent(content, contentType);
     }
 
-    private async Task<string> SavePictureAsync(Stream content, CancellationToken cancellationToken)
+    /// <summary>Returns the hash of the saved picture. The calling method has to check the rights.</summary>
+    public async Task<string> SavePictureAsync(Stream content, CancellationToken cancellationToken)
     {
         var picture = await content.ReadAtMostAsync(MaxPictureSize, cancellationToken);
         if (picture is null)

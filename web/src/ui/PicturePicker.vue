@@ -2,12 +2,11 @@
 // The slot shows the current picture.
 import { useTemplateRef } from 'vue'
 import { api, type PictureOwner } from '../api'
-import { loadMe } from '../session'
+import { cropToSquare, fitIntoSquare } from './square-picture'
 
 const props = defineProps<{ owner: PictureOwner; picture?: string | null }>()
+const emit = defineEmits<{ changed: [] }>()
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
-
-const PICTURE_SIZE = 256
 
 async function upload() {
   const input = fileInput.value!
@@ -15,35 +14,14 @@ async function upload() {
   input.value = '' // allows choosing the same file again
   if (!file) return
 
-  await api.setPicture(props.owner, await createThumbnail(file))
-  await loadMe()
+  const picture = props.owner === 'me' ? await cropToSquare(file) : await fitIntoSquare(file)
+  await api.setPicture(props.owner, picture)
+  emit('changed')
 }
 
 async function remove() {
   await api.deletePicture(props.owner)
-  await loadMe()
-}
-
-/** Crops a picture to a small square, to avoid uploads of full-size photos. */
-async function createThumbnail(file: File) {
-  const image = await readImage(file)
-  const side = Math.min(image.width, image.height)
-  const left = (image.width - side) / 2
-  const top = (image.height - side) / 2
-
-  const canvas = new OffscreenCanvas(PICTURE_SIZE, PICTURE_SIZE)
-  const context = canvas.getContext('2d')!
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(image, left, top, side, side, 0, 0, PICTURE_SIZE, PICTURE_SIZE)
-  return canvas.convertToBlob({ type: 'image/png' }) // PNG, because a logo can be transparent
-}
-
-async function readImage(file: File) {
-  try {
-    return await createImageBitmap(file)
-  } catch {
-    throw new Error('This picture format isn’t supported.')
-  }
+  emit('changed')
 }
 </script>
 

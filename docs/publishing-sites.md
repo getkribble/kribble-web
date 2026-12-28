@@ -23,11 +23,12 @@ Changes to pages don't appear on the site automatically. To update it, click **P
 
 ## Design
 
-You can customise the design under **Appearance** in the settings of the site:
+Each site can have its own **icon**, which is shown next to the title and in the browser tab. Select a PNG, JPEG, WebP or SVG image in the settings of the site. Images are scaled to 256 × 256 pixels, except for SVG images. By default, the site uses the picture of the team, or of the organisation if the team has none.
+
+You can customise the design further under **Appearance**:
 
 | Setting | Description |
 | --- | --- |
-| **Logo** | PNG, JPEG, WebP or SVG image. Also used as the browser icon |
 | **Colours** | Accent colour for links and buttons, and background colours for the light and dark theme. Combinations with insufficient contrast are rejected |
 | **Headings** | Serif or sans-serif font |
 | **Social links** | Icons in the top right corner, for example for GitHub or Discord |

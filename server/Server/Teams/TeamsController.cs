@@ -44,6 +44,23 @@ public sealed class TeamsController(TeamService teamService) : ApiController
         return NoContent();
     }
 
+    /// <summary>The body of the request is the picture itself.</summary>
+    [HttpPut("{team}/picture")]
+    public async Task<IActionResult> SetTeamPicture(string team, CancellationToken cancellationToken)
+    {
+        await teamService.SetTeamPictureAsync(Caller, team, Request.Body, cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpDelete("{team}/picture")]
+    public async Task<IActionResult> DeleteTeamPicture(string team)
+    {
+        await teamService.DeleteTeamPictureAsync(Caller, team);
+
+        return NoContent();
+    }
+
     /// <summary>Only a team without spaces can be deleted.</summary>
     [HttpDelete("{team}")]
     public async Task<IActionResult> DeleteTeam(string team)

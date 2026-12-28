@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Server.Files;
 
@@ -37,6 +38,28 @@ public sealed class PictureTests(TestApp app) : IClassFixture<TestApp>
         Assert.Equal(404, await user.GetStatus(HttpMethod.Get, $"/api/pictures/{userPicture}"));
         var remainingPictures = await app.Admin.Get("/api/pictures");
         Assert.False(remainingPictures.TryGetProperty(userId, out _));
+    }
+
+    [Fact]
+    public async Task Owners_change_the_picture_of_their_team()
+    {
+        var team = await app.AddTeam();
+        var member = await app.AddTeamMember(team);
+        var owner = await app.AddTeamMember(team, isOwner: true);
+        var address = $"/api/teams/{team}/picture";
+        Assert.Equal(403, await member.GetStatus(HttpMethod.Put, address, CreatePng(4)));
+        Assert.Equal(403, await member.GetStatus(HttpMethod.Delete, address));
+        Assert.Equal(400, await owner.GetStatus(HttpMethod.Put, address, "<svg/>"u8.ToArray()));
+        await owner.Put(address, CreatePng(4));
+
+        var cleanupWorker = app.Services.GetRequiredService<CleanupWorker>();
+        await cleanupWorker.CleanUpAsync(trashRetention: TimeSpan.Zero, unusedFileRetention: TimeSpan.Zero);
+        var changedTeam = await member.Get($"/api/teams/{team}");
+        Assert.Equal(CreatePng(4), await member.Download("/api/pictures/" + changedTeam.GetText("picture")));
+
+        await owner.Delete(address);
+        var teamWithoutPicture = await member.Get($"/api/teams/{team}");
+        Assert.Equal(JsonValueKind.Null, teamWithoutPicture.GetProperty("picture").ValueKind);
     }
 
     [Fact]
