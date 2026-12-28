@@ -1,12 +1,11 @@
 import { execFileSync } from 'node:child_process'
 import { cpSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
 
 const root = import.meta.dirname
 const dist = join(root, 'dist')
 const product = readJson(join(root, 'product.json'))
-/** Sibling repositories, used until their packages are published. */
-const packages = ['../kribble-diagrams/typescript', '../kribble-engine/typescript', '../kribble-blocks/typescript']
 const isWindows = process.platform === 'win32'
 
 const steps = {
@@ -17,10 +16,8 @@ for (const step of steps[process.argv[2] ?? 'all']) step()
 
 /** Writes the CLI to dist/engine, with the files that the engine needs at runtime. The folder is also the npm package. */
 function buildEngine() {
-  for (const folder of [...packages, 'cli']) {
-    run('pnpm', ['install', '--frozen-lockfile'], { folder })
-    run('pnpm', ['build'], { folder })
-  }
+  run('pnpm', ['install', '--frozen-lockfile'], { folder: 'cli' })
+  run('pnpm', ['build'], { folder: 'cli' })
 
   const target = join(dist, 'engine')
   rmSync(target, { recursive: true, force: true })
@@ -31,7 +28,7 @@ function buildEngine() {
   cpSync(join(engine, 'assets'), join(target, 'assets'), { recursive: true })
 
   // pnpm keeps a package and its dependencies in one folder.
-  const sharpFolder = dirname(realpathSync(join(engine, 'node_modules/sharp')))
+  const sharpFolder = join(createRequire(join(engine, 'package.json')).resolve('sharp'), '../../..')
   cpSync(sharpFolder, join(target, 'node_modules'), {
     recursive: true,
     dereference: true,

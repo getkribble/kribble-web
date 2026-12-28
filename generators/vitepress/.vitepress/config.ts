@@ -1,6 +1,6 @@
 // build.mjs sets the paths of the content.
 import type { ContentLanguage, SiteContent } from '@kribble/engine/site'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, posix, resolve } from 'node:path'
 import {
   type DefaultTheme, defineConfig, type HeadConfig, type LocaleConfig, type PageData, type UserConfig,
@@ -10,8 +10,6 @@ import { renderForSearch } from './search'
 import { findSocialIcon } from './social-icons'
 
 const generatorFolder = resolve(import.meta.dirname, '..')
-/** The packages with the styles of pages. Vite serves linked folders with --dev only when they are allowed. */
-const packages = ['engine', 'blocks'].map((name) => realpathSync(join(generatorFolder, 'node_modules/@kribble', name)))
 const contentFolder = process.env.SITE_CONTENT!
 const workFolder = process.env.SITE_WORK!
 
@@ -126,7 +124,7 @@ export default defineConfig({
   vite: {
     publicDir: join(contentFolder, 'public'),
     resolve: { alias: { '@custom': customFolder } },
-    server: { fs: { allow: [generatorFolder, contentFolder, ...packages] } },
+    server: { fs: { allow: [generatorFolder, contentFolder] } },
   },
   // Addresses in pages are final. Vite must not resolve them as files.
   vue: { template: { transformAssetUrls: false } },

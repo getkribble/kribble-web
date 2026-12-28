@@ -23,7 +23,7 @@ The script and the manual installation produce the same setup, so you can switch
 | PostgreSQL | 16 or later, on the same or a different server |
 | Git | Only required for [git repositories](https://github.com/getkribble/kribble-web/blob/main/docs/git-repositories.md) |
 
-The server needs at least 1 GB of memory and 200 MB of disk space, plus space for uploaded files. The Docker image already contains .NET, Node.js and Git.
+The server needs at least 1 GB of memory and 250 MB of disk space, plus space for uploaded files. The Docker image already contains .NET, Node.js and Git.
 
 ### Install .NET, Git and PostgreSQL
 

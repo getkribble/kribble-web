@@ -26,7 +26,9 @@ const isForNetwork = process.argv.includes('--network')
 const root = import.meta.dirname
 const { command } = readJson('product.json')
 const engine = join(root, 'dist/engine/bin/engine.mjs')
-const docFolders = ['docs', '../kribble-engine/docs', '../kribble-blocks/docs', '../kribble-diagrams/docs'].map((folder) => join(root, folder))
+const docFolders = ['docs', '../kribble-engine/docs', '../kribble-blocks/docs', '../kribble-diagrams/docs']
+  .map((folder) => join(root, folder))
+  .filter((folder) => existsSync(folder))
 const repositoriesFolder = join(root, 'dist/demo-repositories')
 
 execFileSync('docker', ['compose', 'up', '-d', '--wait'], { cwd: root, stdio: 'inherit' })

@@ -88,7 +88,7 @@ function startServer(container: string, dataFolder: string) {
       Generators__1__Name: 'Tiny',
       Generators__1__Folder: join(root, 'server/Server.Tests/TinyGenerator'),
       NodeProgram: process.execPath,
-      BlocksFolder: resolve(root, '../kribble-blocks/examples'),
+      BlocksFolder: join(root, 'server/Server.Tests/ExampleBlocks'),
       Targets__0__Name: 'www',
       Targets__0__Kind: 'Folder',
       Targets__0__Folder: join(dataFolder, 'www'),

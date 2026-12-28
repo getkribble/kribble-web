@@ -13,7 +13,7 @@ Kribble is a self-hosted wiki for teams, based on markdown.
 
 ## Try it
 
-You need .NET 10, Node.js 26 with pnpm, Docker, and [the packages](#the-packages) next to this repository.
+You need .NET 10, Node.js 26 with pnpm, and Docker.
 
 ```sh
 node build.mjs
@@ -50,19 +50,10 @@ The documentation is available at [getkribble.com/docs](https://getkribble.com/d
 
 ## Build from source
 
-You need [the packages](#the-packages) next to this repository.
-
 | Output | Command |
 | --- | --- |
 | The archive for Linux, in `dist/release` | `node build.mjs`, then `node installer/build.mjs` |
-| The Docker image | The command below |
-
-```sh
-docker build -t kribble \
-  --build-context engine=../kribble-engine \
-  --build-context blocks=../kribble-blocks \
-  --build-context diagrams=../kribble-diagrams .
-```
+| The Docker image | `docker build -t kribble .` |
 
 All settings are documented in [appsettings.example.json](server/Server/appsettings.example.json).
 
@@ -70,7 +61,7 @@ All settings are documented in [appsettings.example.json](server/Server/appsetti
 
 ### The packages
 
-Clone these next to this repository. `node build.mjs` builds them too.
+These packages have their own repositories, and are installed from npm.
 
 | Repository | Description |
 | --- | --- |
@@ -83,7 +74,7 @@ Clone these next to this repository. `node build.mjs` builds them too.
 | Command | Description |
 | --- | --- |
 | `docker compose up -d` | Starts the database |
-| `node build.mjs engine` | Builds the command line program and the packages. Repeat it after a change in them |
+| `node build.mjs engine` | Builds the command line program, which the server needs. Repeat it after a change in `cli/` |
 | `dotnet watch --project server/Server` | Runs the server at http://localhost:5080 |
 | `pnpm dev` in `web/` | Runs the web app at http://localhost:5173 |
 

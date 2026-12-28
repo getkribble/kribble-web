@@ -2,7 +2,6 @@ using System.IO.Compression;
 
 namespace Server.Tests;
 
-/// <summary>Uses the example block of the blocks repository, which is a folder with plain JavaScript.</summary>
 public sealed class AddedBlockTests(AddedBlockTests.AppWithBlocks app) : IClassFixture<AddedBlockTests.AppWithBlocks>
 {
     private const string PageWithTimeline = "# News\n\n:::timeline\n### March\nThe first customers.\n\n### June\nMore of them.\n:::\n";
@@ -12,7 +11,7 @@ public sealed class AddedBlockTests(AddedBlockTests.AppWithBlocks app) : IClassF
         public AppWithBlocks(PostgresFixture postgres)
             : base(postgres)
         {
-            ExtraSettings["BlocksFolder"] = Path.Combine(FindRepositoryFolder(), "../kribble-blocks/examples");
+            ExtraSettings["BlocksFolder"] = Path.Combine(FindRepositoryFolder(), "server/Server.Tests/ExampleBlocks");
         }
     }
 

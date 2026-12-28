@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -40,15 +40,12 @@ const productNamePlugin: Plugin = {
 /** During development, the server of demo.mjs answers what Vite doesn't. */
 const serverAddress = 'http://localhost:5080'
 
-/** These can be links to other folders, which Vite serves only when they are allowed. */
-const packages = ['engine', 'blocks'].map((name) => realpathSync(`node_modules/@kribble/${name}`))
-
 export default defineConfig({
   plugins: [vue(), productNamePlugin, manifestPlugin],
   server: {
     port: 5173,
     proxy: { '/api': serverAddress, '/sites': serverAddress },
-    fs: { allow: ['..', ...packages] },
+    fs: { allow: ['..'] },
   },
   build: { license: { fileName: 'third-party-licenses.md' } },
   test: { include: ['src/**/*.test.ts'] },

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const PLATFORM = ['--os=linux', '--cpu=x64', '--libc=glibc']
@@ -10,8 +10,6 @@ const DATA_FOLDER = '/var/lib/kribble'
 const installer = import.meta.dirname
 const root = join(installer, '..')
 const dist = join(root, 'dist')
-const enginePackage = realpathSync(join(root, 'cli/node_modules/@kribble/engine'))
-const blocksPackage = realpathSync(join(root, 'cli/node_modules/@kribble/blocks'))
 
 const { version } = readJson(join(root, 'product.json'))
 const releaseName = `kribble-${version}-linux-x64`
@@ -78,7 +76,7 @@ function addEngine() {
     cpSync(join(dist, 'engine', name), join(target, name), { recursive: true })
   }
 
-  const packages = installForLinux(enginePackage, join(dist, 'release/engine-packages'))
+  const packages = installForLinux(join(root, 'cli'), join(dist, 'release/engine-packages'))
   const { dependencies } = readJson(join(packages, 'sharp/package.json'))
   const withSharp = ['sharp', '@img', ...Object.keys(dependencies)].filter((name) => !name.startsWith('@img/'))
   for (const name of withSharp) cpSync(join(packages, name), join(target, 'node_modules', name), { recursive: true })
@@ -91,13 +89,7 @@ function addGenerator(name) {
   const unneeded = ['node_modules', 'work'].map((folder) => join(source, folder))
   cpSync(source, target, { recursive: true, filter: (path) => !unneeded.includes(path) })
 
-  const packages = installForLinux(source, target)
-  rmSync(join(packages, '@kribble'), { recursive: true, force: true }) // links to local folders
-  for (const [packageName, folder] of [['engine', enginePackage], ['blocks', blocksPackage]]) {
-    for (const part of ['package.json', 'dist', 'src']) {
-      cpSync(join(folder, part), join(packages, '@kribble', packageName, part), { recursive: true })
-    }
-  }
+  installForLinux(source, target)
 }
 
 /** Installs the packages of a folder as real files instead of links, and returns their path. */

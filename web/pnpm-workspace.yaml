@@ -2,3 +2,5 @@
 # Remove the patch when a version after 6.44.4 has the fix.
 patchedDependencies:
   '@codemirror/view@6.44.4': patches/@codemirror__view@6.44.4.patch
+minimumReleaseAgeExclude:
+  - '@kribble/*'

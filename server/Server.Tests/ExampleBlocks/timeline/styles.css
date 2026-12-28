@@ -1,0 +1,5 @@
+.page ul.timeline { margin: 1em 0; padding: 0; list-style: none; border-left: 2px solid var(--page-accent); }
+.page ul.timeline > li { position: relative; margin: 0; padding: 0 0 1.25em 1.25rem; }
+.page ul.timeline > li::before { content: ''; position: absolute; left: -7px; top: 0.4em; width: 12px; height: 12px; border-radius: 50%; background: var(--page-accent); }
+.page .timeline-date { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--page-text); cursor: pointer; }
+.page .timeline-content > :last-child { margin-bottom: 0; }

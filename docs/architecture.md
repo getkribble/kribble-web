@@ -60,7 +60,7 @@ kribble-blocks -> kribble-diagrams [folder]
 
 Applications register the blocks at startup: see `cli/src/blocks.ts`, `web/src/engine.ts` and `web/src/page-ui.ts`.
 
-`package.json` links to the folders of the packages next to this repository. `node build.mjs` builds them first. While you work on one, run `pnpm dev` in it.
+The packages are installed from npm. `cli/`, `web/` and `generators/vitepress/` each have them in their `package.json`.
 
 ### Use of the engine
 

@@ -35,7 +35,7 @@ class Editor {
   constructor() {
     writeFileSync(join(this.folder, 'logo.svg'), PICTURE)
     writeFileSync(join(this.folder, 'guide.md'), '# Guide\n\n## Second\n')
-    const blocks = resolve('../../kribble-blocks/examples')
+    const blocks = resolve('../server/Server.Tests/ExampleBlocks')
     this.engine = spawn(process.execPath, [resolve('../dist/engine/bin/engine.mjs'), 'lsp'], {
       env: { ...process.env, KRIBBLE_BLOCKS: blocks },
       stdio: ['pipe', 'pipe', 'inherit'],
