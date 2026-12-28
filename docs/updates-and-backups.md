@@ -7,11 +7,11 @@ order: 2
 
 ## Update with the install script
 
-Download and extract the new version, then run its install script:
+Download the new version from the [releases page](https://github.com/getkribble/kribble-web/releases), extract it and run its install script. Replace `<version>` with the number of the new version:
 
 ```sh
-tar -xzf kribble-*-linux-x64.tar.gz
-cd kribble-*-linux-x64
+tar -xzf kribble-<version>-linux-x64.tar.gz
+cd kribble-<version>-linux-x64
 sudo ./install.sh
 ```
 
@@ -27,7 +27,7 @@ A database on a different server isn't backed up or restored by the script. [Bac
 sudo systemctl stop kribble
 sudo mv /opt/kribble /opt/kribble.previous
 sudo install -d /opt/kribble
-sudo tar -xzf kribble-*-linux-x64.tar.gz -C /opt/kribble --strip-components=1 --no-same-owner
+sudo tar -xzf kribble-<version>-linux-x64.tar.gz -C /opt/kribble --strip-components=1 --no-same-owner
 sudo install -d -o kribble -g kribble /opt/kribble/generators/vitepress/work
 sudo ln -s /etc/kribble/appsettings.json /opt/kribble/server/appsettings.Production.json
 sudo cp /opt/kribble/kribble.service /etc/systemd/system/
