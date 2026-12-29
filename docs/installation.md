@@ -168,7 +168,7 @@ The image requires a PostgreSQL database and a volume for files. This Compose fi
 ```yaml
 services:
   kribble:
-    image: kribble
+    image: ghcr.io/getkribble/kribble:latest
     restart: unless-stopped
     ports: ['127.0.0.1:5080:8080']
     environment:
@@ -196,7 +196,9 @@ volumes:
   database:
 ```
 
-To build the image, see the [README](https://github.com/getkribble/kribble-web#build-from-source).
+Each version also has its own tag, for example `ghcr.io/getkribble/kribble:0.3.0`. The image runs on x86-64 processors.
+
+To build the image yourself, see the [README](https://github.com/getkribble/kribble-web#build-from-source).
 
 ### Kubernetes
 

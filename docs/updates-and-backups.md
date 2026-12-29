@@ -40,7 +40,12 @@ When the new version works, delete `/opt/kribble.previous`.
 
 ## Update with Docker
 
-Back up the database and the volume, then start the container with the new image.
+Back up the database and the volume, then download the new image and restart the container:
+
+```sh
+docker compose pull kribble
+docker compose up -d
+```
 
 ## Return to the previous version
 
