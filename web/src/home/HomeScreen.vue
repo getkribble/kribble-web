@@ -197,6 +197,7 @@ aside .meta { margin-top: 0.75rem; }
   padding: 0.55rem 0;
   font-size: 13.5px;
   line-height: 1.5rem;
+  overflow-wrap: anywhere;
   color: var(--text-soft);
 }
 

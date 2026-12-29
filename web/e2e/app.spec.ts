@@ -1434,11 +1434,14 @@ test('a page lands where it is dropped, also when someone saves another one mean
 
 test('on a phone, the sidebar stays until a page opens, and nothing is too wide', async ({ page, space, browser }) => {
   const phone = await openPhone(browser)
-  const longTitle = 'A headline that is quite long '.repeat(4)
   const longWord = 'word'.repeat(40)
+  const longTitle = 'A headline that is quite long '.repeat(4) + longWord
   await saveNote(page, space, 'guides/a.md', `# ${longTitle}\n\n${longWord}`)
   const sidebar = phone.locator('.side')
   await phone.goto('/')
+  await expect(phone.locator('.change-group').first()).toBeVisible()
+  // A phone makes the window larger than its screen when the page is too wide.
+  expect(await phone.evaluate(() => innerWidth - visualViewport!.width)).toBeLessThanOrEqual(0)
   await phone.getByTitle('Show or hide the sidebar').tap()
   await sidebar.getByText(`Space ${space}`).tap()
   await sidebar.getByText('guides').tap()
