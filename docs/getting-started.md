@@ -41,6 +41,8 @@ For the full syntax, see [Markdown syntax](https://github.com/getkribble/kribble
 
 Press `Ctrl K` and enter part of a title or some text. The search covers every space of the current team that you have access to.
 
+To search in one space or folder, enter `in:` and choose a space from the list. Enter a slash after its name to choose one of its folders, for example `in:Handbook/Onboarding`.
+
 ## Organise pages
 
 Drag pages and folders in the sidebar to reorder or move them. Links to a moved page are updated automatically.

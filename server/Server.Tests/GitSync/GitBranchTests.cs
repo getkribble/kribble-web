@@ -85,6 +85,14 @@ public sealed class GitBranchTests(GitTestApp app) : IClassFixture<GitTestApp>
         var places = results.EnumerateArray().Select(result => $"{result.GetText("space")} {result.GetText("path")} {result.GetText("branch")}");
         Assert.Equal([$"{connected.Space} overview.md ", $"{hiddenSpace} docs/a.md next"], places.Order(StringComparer.Ordinal));
         Assert.Equal(400, await app.Admin.GetStatus(HttpMethod.Get, $"/api/search?words=wombat&branch={connected.Space}"));
+
+        var folderResults = await app.Admin.Get($"/api/search?words=wombat&space={connected.Space}&folder=docs&branch={hiddenSpace}");
+        Assert.Equal([hiddenSpace], folderResults.GetFromEach("space"));
+
+        var otherSpace = await app.AddSpace();
+        await app.Admin.SaveNote(otherSpace, "a.md", "# Wombat");
+        var otherResults = await app.Admin.Get($"/api/search?words=wombat&space={otherSpace}&branch={hiddenSpace}");
+        Assert.Equal([otherSpace], otherResults.GetFromEach("space"));
     }
 
     [Fact]

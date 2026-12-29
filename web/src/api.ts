@@ -438,9 +438,11 @@ export const api = {
     return requestJson<Space>('POST', '/spaces', space)
   },
   /** With `branchSpace`, its pages are searched instead of the main ones. */
-  search(words: string, team: string, branchSpace: string | null) {
+  /** Searches a place, or without one the whole team. */
+  search(words: string, team: string, place: { space: string; folder: string } | null, branchSpace: string | null) {
+    const where = place ? `space=${place.space}&folder=${encodeURIComponent(place.folder)}` : `team=${team}`
     const branch = branchSpace ? `&branch=${branchSpace}` : ''
-    return requestJson<SearchResult[]>('GET', `/search?words=${encodeURIComponent(words)}&team=${team}${branch}`)
+    return requestJson<SearchResult[]>('GET', `/search?words=${encodeURIComponent(words)}&${where}${branch}`)
   },
 }
 

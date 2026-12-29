@@ -55,6 +55,23 @@ public sealed class SearchTests(SearchTestApp app) : IClassFixture<SearchTestApp
     }
 
     [Fact]
+    public async Task A_folder_limits_the_search_to_its_pages()
+    {
+        var space = await app.AddSpace();
+        await app.Admin.SaveNote(space, "Crafting/a.md", "Quokkas");
+        await app.Admin.SaveNote(space, "Crafting/recipes/b.md", "Quokkas");
+        await app.Admin.SaveNote(space, "Crafting too/c.md", "Quokkas");
+        await app.Admin.SaveNote(space, "d.md", "Quokkas");
+
+        // The last one is a typo, which searches similar spellings.
+        foreach (var words in new[] { "quokkas", "quokas" })
+        {
+            var results = await app.Admin.Get($"/api/search?words={words}&space={space}&folder=Crafting");
+            Assert.Equal(["Crafting/a.md", "Crafting/recipes/b.md"], results.GetFromEach("path").Order(StringComparer.Ordinal));
+        }
+    }
+
+    [Fact]
     public async Task Finds_only_pages_that_the_user_can_read()
     {
         var space = await app.AddSpace();

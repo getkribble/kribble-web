@@ -1622,6 +1622,47 @@ test('a page breaks its lines at the same places while it is edited', async ({ p
   expect(Math.abs((await paragraph.boundingBox())!.height - readHeights.paragraph)).toBeLessThan(2)
 })
 
+test('in: limits the search to a space or folder', async ({ page, space }) => {
+  const plugins = `${space}-plugins`
+  const spaceName = `Plugins ${space}`
+  await page.request.post('/api/spaces', { data: { slug: plugins, name: spaceName, team: 'team' } })
+  await saveNote(page, plugins, 'Crafting/recipes.md', '# Numbat recipes')
+  await saveNote(page, plugins, 'Mining/ores.md', '# Numbat ores')
+  await saveNote(page, space, 'a.md', '# Numbat elsewhere')
+  await page.goto(`/s/${space}/a`)
+  await expect(page.locator('.page')).toBeVisible()
+
+  const search = page.locator('.search')
+  const input = page.getByRole('searchbox')
+  await page.keyboard.press('Control+k')
+  await input.fill('numbat')
+  await expect(search.locator('strong')).toHaveCount(3)
+
+  // Tab goes on to the folders of the space.
+  await input.fill(`numbat in:plugins ${space}`)
+  await expect(search.locator('.place-name')).toHaveText([spaceName])
+  await input.press('Tab')
+  await expect(input).toHaveValue(`numbat in:${spaceName}/`)
+  await expect(search.locator('.place-name')).toHaveText([`${spaceName} › Crafting`, `${spaceName} › Mining`])
+  await input.pressSequentially('craft')
+  await input.press('Enter')
+  await expect(input).toHaveValue('numbat')
+  await expect(search.locator('strong')).toHaveText(['Numbat recipes'])
+
+  await search.getByRole('button', { name: `Remove ${spaceName} › Crafting` }).click()
+  await expect(search.locator('strong')).toHaveCount(3)
+
+  await input.fill('in:nowhere')
+  await expect(search).toContainText('No spaces match “nowhere”.')
+  await input.fill(`in:${spaceName}`)
+  await input.press('Enter')
+  await input.fill('numbat')
+  await expect(search.locator('strong')).toHaveCount(2)
+  await input.fill('')
+  await input.press('Backspace')
+  await expect(search.locator('.chosen-place')).toHaveCount(0)
+})
+
 test('the sidebar and the search show one team at a time', async ({ page, space }) => {
   const team = `${space}-team`
   const otherSpace = `${space}-other`

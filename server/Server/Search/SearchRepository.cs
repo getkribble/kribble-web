@@ -33,13 +33,15 @@ public sealed class SearchRepository(Database database)
 
     private const string IsSearched =
         """
-        n.space_id = any(@spaceIds) and n.deleted_at is null
+        n.space_id = any(@spaceIds) and starts_with(n.path, @pathPrefix) and n.deleted_at is null
             and not (@leftOutSpaceId::uuid is not null and n.space_id = @leftOutSpaceId and starts_with(n.path, @leftOutPrefix))
         """;
 
     private const string BranchName = "case when s.parent_id is not null then (select name from git_branches where space_id = s.id) end";
 
-    public async Task<List<SearchResult>> SearchAsync(List<Guid> spaceIds, string words, LeftOutFolder? leftOutFolder)
+    /// <summary>PathPrefix ends in a slash, or is empty for whole spaces.</summary>
+    public async Task<List<SearchResult>> SearchAsync(
+        List<Guid> spaceIds, string pathPrefix, string words, LeftOutFolder? leftOutFolder)
     {
         var terms = SplitIntoTerms(words);
         if (terms.Length == 0)
@@ -47,14 +49,14 @@ public sealed class SearchRepository(Database database)
             return [];
         }
 
-        var results = await SearchWordsAsync(spaceIds, terms, leftOutFolder);
+        var results = await SearchWordsAsync(spaceIds, pathPrefix, terms, leftOutFolder);
         if (results.Count >= FewResults)
         {
             return results;
         }
 
         var foundPages = results.Select(result => (result.Space, result.Path)).ToHashSet();
-        foreach (var similarResult in await SearchSimilarSpellingsAsync(spaceIds, terms, leftOutFolder))
+        foreach (var similarResult in await SearchSimilarSpellingsAsync(spaceIds, pathPrefix, terms, leftOutFolder))
         {
             if (!foundPages.Contains((similarResult.Space, similarResult.Path)))
             {
@@ -76,7 +78,8 @@ public sealed class SearchRepository(Database database)
             .ToArray();
     }
 
-    private Task<List<SearchResult>> SearchWordsAsync(List<Guid> spaceIds, string[] terms, LeftOutFolder? leftOutFolder)
+    private Task<List<SearchResult>> SearchWordsAsync(
+        List<Guid> spaceIds, string pathPrefix, string[] terms, LeftOutFolder? leftOutFolder)
     {
         const string sql =
             $"""
@@ -99,11 +102,12 @@ public sealed class SearchRepository(Database database)
 
         return database.QueryAsync<SearchResult>(sql, new
         {
-            spaceIds, prefixQuery, words, MaxResults, leftOutSpaceId = leftOutFolder?.SpaceId, leftOutPrefix = leftOutFolder?.PathPrefix,
+            spaceIds, pathPrefix, prefixQuery, words, MaxResults, leftOutSpaceId = leftOutFolder?.SpaceId, leftOutPrefix = leftOutFolder?.PathPrefix,
         });
     }
 
-    private Task<List<SearchResult>> SearchSimilarSpellingsAsync(List<Guid> spaceIds, string[] terms, LeftOutFolder? leftOutFolder)
+    private Task<List<SearchResult>> SearchSimilarSpellingsAsync(
+        List<Guid> spaceIds, string pathPrefix, string[] terms, LeftOutFolder? leftOutFolder)
     {
         const string sql =
             $"""
@@ -118,7 +122,7 @@ public sealed class SearchRepository(Database database)
 
         return database.QueryAsync<SearchResult>(sql, new
         {
-            spaceIds, words, leftOutSpaceId = leftOutFolder?.SpaceId, leftOutPrefix = leftOutFolder?.PathPrefix,
+            spaceIds, pathPrefix, words, leftOutSpaceId = leftOutFolder?.SpaceId, leftOutPrefix = leftOutFolder?.PathPrefix,
         });
     }
 }

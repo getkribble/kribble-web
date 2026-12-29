@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { FileText, Search } from '@lucide/vue'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { FileText, Folder, Search, X } from '@lucide/vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, createSpaceApi, isBranchSpace, type Note, type SearchResult } from '../api'
 import { renderHtml } from '../engine'
 import { vPageHtml } from '../page/page-html'
-import { getPageAddress, getPageLocation } from '../paths'
+import { getPageAddress, getPageLocation, isInFolder } from '../paths'
 import { router } from '../router'
 import { currentTeam, getSpaceName, spaces } from '../teams/teams-and-spaces'
 import { showError } from '../ui/messages'
 import { isSearchOpen, openSearch } from './open-search'
+import { findFolders, findSpaces, findTypedSpace, getFolders, getPlaceName, splitQuery, type Place } from './places'
 import { recentPages } from './recent-pages'
 
 const SEARCH_DELAY_MS = 120
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const input = useTemplateRef<HTMLInputElement>('input')
+const list = useTemplateRef<HTMLElement>('list')
 const route = useRoute()
 
 // ---- opening and closing ----
@@ -44,36 +46,102 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => removeEventListener('keydown', onKeydown))
 
+const query = ref('')
+const selectedIndex = ref(0)
+
+// ---- the place to search in ----
+
+const place = ref<Place | null>(null)
+watch(currentTeam, (team, oldTeam) => {
+  if (team?.slug !== oldTeam?.slug) place.value = null
+})
+
+/** What is entered after "in:", or null. */
+const typedPlace = computed(() => splitQuery(query.value)?.place ?? null)
+const typedSpace = computed(() => findTypedSpace(typedPlace.value ?? '', spaces.value))
+/** The folders of the typed space. Null until they have loaded. */
+const folders = shallowRef<string[] | null>(null)
+
+watch(typedSpace, async (space) => {
+  folders.value = null
+  if (!space) return
+  try {
+    const pages = await createSpaceApi(space.slug).getNotes()
+    if (space === typedSpace.value) folders.value = getFolders(pages)
+  } catch (error) {
+    showError(error)
+  }
+})
+
+const matchingPlaces = computed(() => {
+  if (typedPlace.value === null) return []
+  if (typedSpace.value) return findFolders(typedPlace.value, typedSpace.value, folders.value ?? [])
+  return findSpaces(typedPlace.value, spaces.value)
+})
+
+function choosePlace(newPlace: Place | undefined) {
+  if (!newPlace) return
+  query.value = splitQuery(query.value)?.words ?? ''
+  place.value = newPlace
+  input.value?.focus()
+}
+
+function removePlace() {
+  place.value = null
+  input.value?.focus()
+}
+
+/** Tab continues with the folders of a space. */
+function onTab(event: KeyboardEvent) {
+  const selectedPlace = matchingPlaces.value[selectedIndex.value]
+  if (!selectedPlace) return
+  event.preventDefault()
+  if (selectedPlace.folder) {
+    choosePlace(selectedPlace)
+  } else {
+    const words = splitQuery(query.value)?.words
+    query.value = `${words ? `${words} ` : ''}in:${selectedPlace.spaceName}/`
+  }
+}
+
+function onBackspace() {
+  if (query.value === '') place.value = null
+}
+
 // ---- results ----
 
-const query = ref('')
 const hasQuery = computed(() => query.value.trim() !== '')
 const results = ref<SearchResult[]>([])
 /** The text that the results are for. It differs from the input until the answer arrives. */
 const searchedText = ref('')
-const selectedIndex = ref(0)
 
 /** The recent pages before anything is typed. */
 const visibleResults = computed<SearchResult[]>(() => {
   if (hasQuery.value) return results.value
-  const pagesOfTeam = recentPages.value.filter((page) => spaces.value.some(({ slug }) => slug === page.space))
-  return pagesOfTeam.map((page) => ({ ...page, spaceName: getSpaceName(page.space), branch: null, snippet: '' }))
+  const pagesInPlace = recentPages.value.filter((page) => {
+    if (place.value) return page.space === place.value.space && isInFolder(page.path, place.value.folder)
+    return spaces.value.some(({ slug }) => slug === page.space)
+  })
+  return pagesInPlace.map((page) => ({ ...page, spaceName: getSpaceName(page.space), branch: null, snippet: '' }))
 })
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch(query, () => {
+watch([query, place], () => {
   clearTimeout(searchTimer)
   selectedIndex.value = 0
+  if (typedPlace.value !== null) return
   if (hasQuery.value) searchTimer = setTimeout(() => void search(), SEARCH_DELAY_MS)
   else results.value = []
 })
 
 async function search() {
   const searchedQuery = query.value
+  const searchedPlace = place.value
   const openSpace = String(route.params.space ?? '')
+  const branchSpace = isBranchSpace(openSpace) ? openSpace : null
   try {
-    const found = await api.search(searchedQuery, currentTeam.value?.slug ?? '', isBranchSpace(openSpace) ? openSpace : null)
-    const isOutdated = searchedQuery !== query.value
+    const found = await api.search(searchedQuery, currentTeam.value?.slug ?? '', searchedPlace, branchSpace)
+    const isOutdated = searchedQuery !== query.value || searchedPlace !== place.value
     if (isOutdated) return
     results.value = sortOpenSpaceFirst(found)
     searchedText.value = searchedQuery
@@ -91,9 +159,17 @@ function sortOpenSpaceFirst(found: SearchResult[]) {
   ]
 }
 
-function moveSelection(step: 1 | -1) {
-  const count = visibleResults.value.length
-  if (count > 0) selectedIndex.value = (selectedIndex.value + step + count) % count
+async function moveSelection(step: 1 | -1) {
+  const count = typedPlace.value === null ? visibleResults.value.length : matchingPlaces.value.length
+  if (count === 0) return
+  selectedIndex.value = (selectedIndex.value + step + count) % count
+  await nextTick()
+  list.value?.querySelector('.selected')?.scrollIntoView({ block: 'nearest' })
+}
+
+function onEnter() {
+  if (typedPlace.value === null) openResult(selectedResult.value)
+  else choosePlace(matchingPlaces.value[selectedIndex.value])
 }
 
 function openResult(result: SearchResult | undefined) {
@@ -117,7 +193,9 @@ function splitSnippet(snippet: string) {
 // ---- the text of the selected page ----
 
 const preview = shallowRef<{ title: string; html: string } | null>(null)
-const selectedResult = computed(() => visibleResults.value[selectedIndex.value])
+const selectedResult = computed(() => {
+  return typedPlace.value === null ? visibleResults.value[selectedIndex.value] : undefined
+})
 
 watch([selectedResult, isSearchOpen], async ([result, isOpen]) => {
   if (!result || !isOpen) {
@@ -156,20 +234,47 @@ async function getNoteIfPossible(result: SearchResult): Promise<Note | null> {
   >
     <div class="query">
       <Search class="icon" />
+      <button v-if="place" type="button" class="chosen-place" :aria-label="`Remove ${getPlaceName(place)}`" @click="removePlace">
+        <span class="truncate">{{ getPlaceName(place) }}</span>
+        <X class="icon" />
+      </button>
       <input
         ref="input"
         v-model="query"
         type="search"
-        placeholder="Search titles and text in all spaces"
+        :placeholder="place ? 'Search titles and text' : 'Search, or enter in: to choose a space or folder'"
         aria-label="Search"
         @keydown.down.prevent="moveSelection(1)"
         @keydown.up.prevent="moveSelection(-1)"
-        @keydown.enter.prevent="openResult(selectedResult)"
+        @keydown.enter.prevent="onEnter"
+        @keydown.tab.exact="onTab"
+        @keydown.backspace="onBackspace"
       />
       <kbd>ESC</kbd>
     </div>
     <div class="columns">
-      <div class="results">
+      <div v-if="typedPlace !== null" ref="list" class="results">
+        <p v-if="matchingPlaces.length > 0" class="meta list-title">{{ typedSpace ? 'Folders' : 'Spaces' }}</p>
+        <ul>
+          <li v-for="(match, index) in matchingPlaces" :key="`${match.space}/${match.folder}`">
+            <a
+              href="#"
+              :class="{ selected: index === selectedIndex }"
+              @mousemove="selectedIndex = index"
+              @click.prevent="choosePlace(match)"
+            >
+              <span class="tile">
+                <Folder class="icon" />
+              </span>
+              <span class="grow place-name truncate">{{ getPlaceName(match) }}</span>
+            </a>
+          </li>
+        </ul>
+        <p v-if="matchingPlaces.length === 0 && (!typedSpace || folders)" class="empty quiet">
+          No {{ typedSpace ? 'folders' : 'spaces' }} match “{{ typedPlace }}”.
+        </p>
+      </div>
+      <div v-else ref="list" class="results">
         <p v-if="!hasQuery && visibleResults.length > 0" class="meta list-title">Recent</p>
         <ul>
           <li v-for="(result, index) in visibleResults" :key="result.space + result.path">
@@ -206,7 +311,8 @@ async function getNoteIfPossible(result: SearchResult): Promise<Note | null> {
     </div>
     <footer class="meta">
       <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>
-      <span><kbd>↵</kbd> open</span>
+      <span><kbd>↵</kbd> {{ typedPlace === null ? 'open' : 'choose' }}</span>
+      <span v-if="matchingPlaces.length > 0 && !typedSpace"><kbd>tab</kbd> show folders</span>
       <span class="grow" />
       <span><kbd>esc</kbd> close</span>
     </footer>
@@ -246,6 +352,20 @@ async function getNoteIfPossible(result: SearchResult): Promise<Note | null> {
 }
 
 .query input::-webkit-search-cancel-button { display: none; }
+
+.chosen-place {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 50%;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--chosen);
+  font-size: 13px;
+}
+
+.chosen-place .icon { flex: none; width: 0.875rem; height: 0.875rem; }
 .columns { display: flex; height: min(26rem, 60vh); }
 
 .results {
@@ -280,6 +400,7 @@ async function getNoteIfPossible(result: SearchResult): Promise<Note | null> {
 }
 
 .place { display: block; }
+.place-name { align-self: center; }
 strong { display: block; font-weight: 500; }
 
 .snippet {
