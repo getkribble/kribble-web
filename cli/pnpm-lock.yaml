@@ -21,8 +21,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0(@types/node@26.6.12)
       '@kribble/engine':
-        specifier: ^0.1.0
-        version: 0.1.0(@types/node@26.6.12)
+        specifier: ^0.1.1
+        version: 0.1.1(@types/node@26.6.12)
     devDependencies:
       '@types/node':
         specifier: ^26.0.0
@@ -229,8 +229,8 @@ packages:
   '@kribble/diagrams@0.1.0':
     resolution: {integrity: sha512-Ncr8rMDdnqdm4TALXXFrM1dOBSF8soohetLb6+++Hnq+RoTUx+d/mt2KzXx+admTUUJLMRqHPetTKCedBfzJ2w==}
 
-  '@kribble/engine@0.1.0':
-    resolution: {integrity: sha512-NlC9ckSLp3revD4bfUrJzAaubm7LvI24Aff2e5g01bX1VXPubBp6s+9vQLMqFYi+MJ+MKMhZcRTv1SU8IbpQmg==}
+  '@kribble/engine@0.1.1':
+    resolution: {integrity: sha512-QG7FFg8fuFt3xJecFsjITq0tSidfH6teDPkEmNj5Eg4Rt1lbXug4szPxMMohgQ/uE+dg/9eoVn0wg4nufP6r9g==}
 
   '@lezer/common@1.5.7':
     resolution: {integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==}
@@ -932,13 +932,13 @@ snapshots:
   '@kribble/blocks@0.1.0(@types/node@26.6.12)':
     dependencies:
       '@kribble/diagrams': 0.1.0
-      '@kribble/engine': 0.1.0(@types/node@26.6.12)
+      '@kribble/engine': 0.1.1(@types/node@26.6.12)
     transitivePeerDependencies:
       - '@types/node'
 
   '@kribble/diagrams@0.1.0': {}
 
-  '@kribble/engine@0.1.0(@types/node@26.6.12)':
+  '@kribble/engine@0.1.1(@types/node@26.6.12)':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/markdown': 1.8.3
