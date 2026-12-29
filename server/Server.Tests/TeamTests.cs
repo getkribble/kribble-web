@@ -189,6 +189,85 @@ public sealed class TeamTests(TestApp app) : IClassFixture<TestApp>
         Assert.Equal(403, await script.GetStatus(HttpMethod.Get, $"/api/teams/{TestApp.Team}/members"));
     }
 
+    [Fact]
+    public async Task Personal_spaces_are_only_for_one_person()
+    {
+        var team = await app.AddTeam();
+        var member = await app.AddTeamMember(team, isOwner: true);
+        var personalTeam = await member.Post("/api/teams/personal", new { });
+        var slug = personalTeam.GetText("slug");
+        var sameTeam = await member.Post("/api/teams/personal", new { });
+        Assert.Equal(slug, sameTeam.GetText("slug"));
+
+        var spaces = await member.Get("/api/spaces");
+        var notes = Assert.Single(spaces.EnumerateArray(), item => item.GetText("team") == slug).GetText("slug");
+        await member.SaveNote(notes, "a.md", "# Armadillo");
+        var added = await member.Post("/api/spaces", new { name = "Diary", slug = "diary", team = slug });
+        Assert.StartsWith("diary-", added.GetText("slug"));
+
+        // Neither another owner of the same team nor an administrator.
+        await app.Admin.Post($"/api/teams/{team}/members", new { app.Admin.Email, isOwner = true });
+        foreach (var path in new[] { $"/api/spaces/{notes}", $"/api/spaces/{notes}/notes/a.md", $"/api/teams/{slug}", $"/api/teams/{slug}/members" })
+        {
+            Assert.Equal(404, await app.Admin.GetStatus(HttpMethod.Get, path));
+        }
+
+        Assert.Equal(404, await app.Admin.GetStatus(HttpMethod.Post, $"/api/teams/{slug}/members", new { app.Admin.Email, isOwner = true }));
+        Assert.Equal(404, await app.Admin.GetStatus(HttpMethod.Post, $"/api/teams/{slug}/invites", new { isOwner = true }));
+        Assert.Equal(404, await app.Admin.GetStatus(HttpMethod.Post, "/api/spaces", new { name = "x", slug = "x", team = slug }));
+        var results = await app.Admin.Get("/api/search?words=armadillo");
+        Assert.Equal(0, results.GetArrayLength());
+        var allTeams = await app.Admin.Get("/api/teams/all");
+        Assert.DoesNotContain(slug, allTeams.GetFromEach("slug"));
+    }
+
+    [Fact]
+    public async Task A_personal_space_has_no_members_sites_or_repositories()
+    {
+        var member = await app.AddTeamMember(TestApp.Team);
+        var personalTeam = await member.Post("/api/teams/personal", new { });
+        var slug = personalTeam.GetText("slug");
+        var added = await member.Post("/api/spaces", new { name = "Diary", slug = "diary", team = slug });
+        var space = added.GetText("slug");
+
+        Assert.Equal(400, await member.GetStatus(HttpMethod.Post, $"/api/spaces/{space}/members", new { app.Admin.Email, role = "reader" }));
+        Assert.Equal(400, await member.GetStatus(HttpMethod.Post, $"/api/spaces/{space}/invites", new { role = "reader" }));
+        var site = new { slug = "diary", folder = "", target = "", isPublic = true, settings = new { title = "Diary" } };
+        Assert.Equal(400, await member.GetStatus(HttpMethod.Post, $"/api/spaces/{space}/sites", site));
+        Assert.Equal(404, await member.GetStatus(HttpMethod.Put, $"/api/teams/{slug}", new { name = "Mine" }));
+        Assert.Equal(404, await member.GetStatus(HttpMethod.Delete, $"/api/teams/{slug}/members/{await GetUserId(member)}"));
+    }
+
+    [Fact]
+    public async Task A_personal_space_can_move_to_a_team_but_not_back()
+    {
+        var member = await app.AddTeamMember(TestApp.Team);
+        var colleague = await app.AddTeamMember(TestApp.Team);
+        var personalTeam = await member.Post("/api/teams/personal", new { });
+        var added = await member.Post("/api/spaces", new { name = "Plan", slug = "plan", team = personalTeam.GetText("slug") });
+        var space = $"/api/spaces/{added.GetText("slug")}";
+        Assert.Equal(404, await colleague.GetStatus(HttpMethod.Get, space));
+
+        await member.Put(space, new { name = "Plan", team = TestApp.Team, teamRole = "reader" });
+        await colleague.Get(space);
+        var back = new { name = "Plan", team = personalTeam.GetText("slug"), teamRole = "reader" };
+        Assert.Equal(400, await member.GetStatus(HttpMethod.Put, space, back));
+    }
+
+    [Fact]
+    public async Task A_guest_and_an_access_token_can_not_add_personal_spaces()
+    {
+        var space = await app.AddSpace();
+        var invite = await app.Admin.Post($"/api/spaces/{space}/invites", new { role = "reader" });
+        var guest = app.CreateVisitor();
+        await guest.Post("/api/accounts", new { name = "Guest", email = "guest@example.com", password = TestApp.Password, invite = invite.GetText("invite") });
+        Assert.Equal(403, await guest.GetStatus(HttpMethod.Post, "/api/teams/personal", new { }));
+
+        var response = await app.Admin.Post("/api/tokens", new { name = "script", canWrite = true });
+        var script = app.CreateTokenUser(response.GetText("token"));
+        Assert.Equal(403, await script.GetStatus(HttpMethod.Post, "/api/teams/personal", new { }));
+    }
+
     private static async Task<string> GetUserId(TestUser user)
     {
         var me = await user.Get("/api/me");

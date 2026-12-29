@@ -14,8 +14,14 @@ export interface Crumb {
   address?: string
 }
 
-defineProps<{ crumbs: Crumb[] }>()
-
+const { hasSidebar = true } = defineProps<{ crumbs: Crumb[]; hasSidebar?: boolean }>()
+defineSlots<{
+  default(): unknown
+  /** Replaces the sidebar with the spaces of the user. */
+  sidebar?(): unknown
+  /** Replaces the menu of the user. */
+  person?(): unknown
+}>()
 
 // ---- closing the sidebar on a narrow screen ----
 
@@ -56,17 +62,19 @@ function onSidebarClick(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="layout" :class="{ 'sidebar-open': isSidebarOpen }">
+  <div class="layout" :class="{ 'sidebar-open': hasSidebar && isSidebarOpen }">
     <Transition name="slide" @after-leave="markSidebarClosed" @leave-cancelled="markSidebarClosed">
-      <Sidebar v-if="isSidebarOpen" class="sidebar" @click="onSidebarClick" />
+      <div v-if="hasSidebar && isSidebarOpen" class="sidebar" @click="onSidebarClick">
+        <slot name="sidebar"><Sidebar /></slot>
+      </div>
     </Transition>
     <Transition name="fade">
-      <div v-if="isSidebarOpen" class="shade" @click="toggleSidebar" />
+      <div v-if="hasSidebar && isSidebarOpen" class="shade" @click="toggleSidebar" />
     </Transition>
 
     <div class="content">
       <header class="bar">
-        <button class="bare square" title="Show or hide the sidebar" @click="toggleSidebar">
+        <button v-if="hasSidebar" class="bare square" title="Show or hide the sidebar" @click="toggleSidebar">
           <MenuIcon class="icon" />
         </button>
         <span class="arrows wide-only">
@@ -84,7 +92,7 @@ function onSidebarClick(event: MouseEvent) {
 
         <span class="grow" />
         <div id="bar-actions" />
-        <UserMenuButton class="person" />
+        <div class="person"><slot name="person"><UserMenuButton /></slot></div>
         <span class="progress" />
       </header>
       <main><slot /></main>
@@ -102,6 +110,7 @@ function onSidebarClick(event: MouseEvent) {
   width: 260px;
 }
 
+.sidebar > :deep(*) { height: 100%; }
 .layout.sidebar-open .content { margin-left: 260px; }
 .shade { display: none; }
 
@@ -135,6 +144,7 @@ function onSidebarClick(event: MouseEvent) {
 .crumbs > a:hover { background: var(--hover); color: var(--text); }
 .crumbs > .truncate:last-child { font-weight: 500; color: var(--text); }
 #bar-actions { display: flex; align-items: center; min-width: 0; }
+.person { display: flex; flex: none; }
 
 /* The scroll progress, in browsers that support it without a script. */
 .progress { display: none; }

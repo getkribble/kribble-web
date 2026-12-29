@@ -1,5 +1,6 @@
-import { Copy, Download, FileDown, FilePlus, FolderInput, FolderPlus, History, Trash2, Upload } from '@lucide/vue'
+import { Copy, Download, FileDown, FilePlus, FolderInput, FolderPlus, History, Link, Trash2, Upload } from '@lucide/vue'
 import { getBranchItems } from '../git/git-actions'
+import { openShareDialog } from '../sharing/open-share-dialog'
 import type { SpaceState } from '../space/space'
 import { getSpaceMenu } from '../space/space-menu'
 import type { TreeEntry } from '../space/tree'
@@ -26,9 +27,9 @@ export function getPageMenu(space: SpaceState, entry: TreeEntry): MenuItem[][] {
   const textItems = entry.page && entry.hasText ? getTextItems(space, entry.page) : []
   const isWholeSpace = entry.path === ''
   if (isWholeSpace) return [textItems, ...getSpaceMenu(space.details.value!, space)]
-  if (entry.isFolder) return [getAddItems(space, entry), textItems, getFileItems(space, entry), ...getPlaceItems(space, entry)]
+  if (entry.isFolder) return [getAddItems(space, entry), textItems, getFileItems(space, entry), getShareItems(space, entry), ...getPlaceItems(space, entry)]
   const download = { label: 'Download as markdown', icon: Download, action: () => downloadPage(space, entry.path) }
-  return [[...textItems, download], ...getPlaceItems(space, entry)]
+  return [[...textItems, download], getShareItems(space, entry), ...getPlaceItems(space, entry)]
 }
 
 function getTextItems(space: SpaceState, page: string): MenuItem[] {
@@ -54,6 +55,14 @@ function getFileItems(space: SpaceState, folder: TreeEntry): MenuItem[] {
     { label: 'Import .md or .zip', icon: Upload, action: () => importIntoFolder(space, folder.path) },
     download,
   ]
+}
+
+function getShareItems(space: SpaceState, entry: TreeEntry): MenuItem[] {
+  const isBranch = space.mainSlug.value !== space.slug
+  if (!space.canWrite.value || isBranch) return []
+  const kind = entry.isFolder ? 'folder' : 'page'
+  const { path, title } = entry
+  return [{ label: 'Share with a link', icon: Link, action: () => openShareDialog({ space: space.slug, path, title, kind }) }]
 }
 
 /** Two groups: move and delete. A folder that is connected to git has the actions of its branch. */

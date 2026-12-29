@@ -2,7 +2,7 @@
 // itself is the top folder, with the empty path.
 
 import type { NoteSummary } from '../api'
-import { isFolderPage } from '../engine'
+import { findFolderPage, isFolderPage } from '../engine'
 import { getFileName, getFolder, isInFolder } from '../paths'
 
 export interface TreeEntry {
@@ -94,6 +94,14 @@ export function getFolderChain(top: TreeEntry, path: string): TreeEntry[] {
 
 export function findFolder(tree: TreeEntry, path: string) {
   return [tree, ...getFolderChain(tree, path)].find((folder) => folder.path === path)
+}
+
+/** The path of the page or folder at an address. For a folder with its own page, the path of that page. */
+export function getPathOfAddress(address: string, hasPage: (path: string) => boolean) {
+  if (address && !address.endsWith('/') && hasPage(`${address}.md`)) return `${address}.md`
+
+  const folder = address.replace(/\/$/, '')
+  return findFolderPage(folder, hasPage) ?? folder
 }
 
 /** The page of a folder has the entry of the folder. */

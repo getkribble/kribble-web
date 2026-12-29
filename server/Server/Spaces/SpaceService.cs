@@ -29,7 +29,12 @@ public sealed class SpaceService(
         }
 
         var team = await RequireTeamAsync(caller, teamSlug);
-        var space = new Space(Guid.CreateVersion7(), slug, name.Trim(), team.Slug, teamRole, Role: Role.Owner);
+        if (team.IsPersonal)
+        {
+            slug = Slug.AddRandomEnding(slug);
+        }
+
+        var space = new Space(Guid.CreateVersion7(), slug, name.Trim(), team.Slug, team.IsPersonal, teamRole, Role: Role.Owner);
 
         await using var transaction = await database.BeginTransactionAsync();
         try
@@ -61,6 +66,10 @@ public sealed class SpaceService(
         var team = isMoving
             ? await RequireTeamAsync(caller, teamSlug)
             : await teamRepository.FindTeamAsync(teamSlug, caller.UserId);
+        if (isMoving && team!.IsPersonal)
+        {
+            throw new InvalidRequestException("The space of a team can't become a personal space.");
+        }
 
         await using var transaction = await database.BeginTransactionAsync();
         if (isMoving)
@@ -112,6 +121,7 @@ public sealed class SpaceService(
     public async Task SetMemberAsync(Caller caller, string slug, string email, Role role)
     {
         var space = await RequireOwnerAsync(caller, slug);
+        space.RequireNotPersonal();
         CheckMemberRole(role);
         var user = await accountRepository.FindUserByEmailAsync(email.Trim());
         if (user is null)
@@ -144,6 +154,7 @@ public sealed class SpaceService(
     public async Task<string> AddInviteAsync(Caller caller, string slug, Role role)
     {
         var space = await RequireOwnerAsync(caller, slug);
+        space.RequireNotPersonal();
         CheckMemberRole(role);
 
         var invite = await accountService.AddSpaceInviteAsync(caller, space.Id, role);

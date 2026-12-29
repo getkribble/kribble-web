@@ -4,6 +4,7 @@ import type { Version } from '../api'
 import { formatTimeAgo } from '../format'
 import BranchMenuButton from '../git/BranchMenuButton.vue'
 import { useSpace } from '../space/space'
+import ReadingTime from './ReadingTime.vue'
 import { isNewPage } from './unsaved-drafts'
 
 const props = defineProps<{ path: string; text: string; version: number }>()
@@ -11,8 +12,6 @@ const emit = defineEmits<{
   openGitConflict: []
 }>()
 const space = useSpace()
-
-const WORDS_PER_MINUTE = 200
 
 const lastVersion = shallowRef<Version>()
 const authorName = computed(() => {
@@ -25,9 +24,6 @@ const authorName = computed(() => {
 const gitError = computed(() => space.git.findOpenBranch(props.path)?.branch.error)
 const hasConflict = computed(() => space.git.conflictingPaths.value.has(props.path))
 const isWaiting = computed(() => space.git.waitingPaths.value.has(props.path))
-
-const wordCount = computed(() => props.text.match(/[\p{L}\p{N}’'-]+/gu)?.length ?? 0)
-const readingMinutes = computed(() => Math.max(1, Math.round(wordCount.value / WORDS_PER_MINUTE)))
 
 async function loadLastVersion() {
   if (isNewPage(props.path)) return
@@ -61,9 +57,7 @@ space.listenToEvents({
         · <span class="problem" :title="gitError">not in git yet</span>
       </template>
     </BranchMenuButton>
-    <span class="wide-only">
-      {{ wordCount.toLocaleString() }} <i>words,</i> {{ readingMinutes }} <i>min read</i>
-    </span>
+    <ReadingTime :text="text" />
   </p>
 </template>
 

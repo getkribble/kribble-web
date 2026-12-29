@@ -2,25 +2,25 @@
 import { computed } from 'vue'
 import { formatTimeAgo } from '../format'
 import { getFolder, isInFolder } from '../paths'
-import { useSpace } from './space'
+import { useShownPages } from './shown-pages'
 
 const props = defineProps<{
   /** Empty for the whole space. */
   folder: string
 }>()
-const space = useSpace()
+const shownPages = useShownPages()
 
 const MAX_PAGES = 6
 
 const pages = computed(() =>
-  space.notes.value
+  shownPages.notes.value
     .filter((note) => isInFolder(note.path, props.folder))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, MAX_PAGES))
 
 /** Relative to `folder`. The page of a folder counts as in the parent folder. */
 function getRelativeFolder(pagePath: string) {
-  const folder = space.isFolderPage(pagePath) ? getFolder(getFolder(pagePath)) : getFolder(pagePath)
+  const folder = shownPages.isFolderPage(pagePath) ? getFolder(getFolder(pagePath)) : getFolder(pagePath)
   return folder.slice(props.folder.length).replace(/^\//, '')
 }
 </script>
@@ -28,7 +28,7 @@ function getRelativeFolder(pagePath: string) {
 <template>
   <section v-if="pages.length > 0">
     <h2 class="label">Recently updated</h2>
-    <RouterLink v-for="page in pages" :key="page.path" :to="space.getPageAddress(page.path)">
+    <RouterLink v-for="page in pages" :key="page.path" :to="shownPages.getPageAddress(page.path)">
       <strong class="name-lines" :title="page.title">{{ page.title }}</strong>
       <span class="meta truncate">
         {{ formatTimeAgo(page.updatedAt) }}

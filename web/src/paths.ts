@@ -57,7 +57,8 @@ export function getPageAddress(space: string, path: string, isFolderPage = getFi
   return `/s/${space}/${escapePath(getAddressPath(path, isFolderPage))}`
 }
 
-function getAddressPath(path: string, isFolderPage: boolean) {
+/** The end of the address of a page or folder, not escaped. */
+export function getAddressPath(path: string, isFolderPage: boolean) {
   const isFolder = !path.endsWith('.md')
   if (!isFolder && !isFolderPage) return path.slice(0, -'.md'.length)
 

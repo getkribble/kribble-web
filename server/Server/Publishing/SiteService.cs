@@ -39,6 +39,7 @@ public sealed class SiteService(
     public async Task<Site> AddSiteAsync(Caller caller, string spaceSlug, AddSiteRequest request)
     {
         var space = await RequireOwnerAsync(caller, spaceSlug);
+        space.RequireNotPersonal();
         if (!Slug.IsValid(request.Slug))
         {
             throw new InvalidRequestException("The address of a site can only have lowercase letters, numbers and dashes.");

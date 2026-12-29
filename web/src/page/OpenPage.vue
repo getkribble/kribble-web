@@ -321,8 +321,6 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 
 <style scoped src="./page-layout.css"></style>
 <style scoped>
-.beside { position: sticky; top: 4.5rem; display: grid; gap: 2rem; }
-
 @media (max-width: 1050px) {
   /* There is no space beside the page, so the comments cover it. */
   .note > aside.comments-open {

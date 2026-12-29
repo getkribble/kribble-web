@@ -18,6 +18,12 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/sign-in', component: () => import('./account/SignIn.vue'), meta: { isPublic: true } },
+    {
+      path: '/shared/:secret/:path(.*)?',
+      component: () => import('./sharing/SharedScreen.vue'),
+      props: ({ params }) => ({ secret: params.secret }),
+      meta: { isPublic: true, restoresScroll: true },
+    },
     { path: '/', component: () => import('./home/HomeScreen.vue') },
     { path: '/account', component: () => import('./account/AccountSettings.vue') },
     {

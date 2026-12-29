@@ -2,6 +2,7 @@ using Server.Accounts;
 using Server.Files;
 using Server.GitSync;
 using Server.Live;
+using Server.ShareLinks;
 using Server.Shared;
 using Server.Spaces;
 
@@ -20,6 +21,7 @@ public sealed class NoteService(
     SpaceRepository spaceRepository,
     GitConnectionRepository gitConnectionRepository,
     GitBranchRules gitBranchRules,
+    ShareLinkRepository shareLinkRepository,
     SpaceAccess spaceAccess,
     Engine engine,
     NoteChangePublisher noteChangePublisher,
@@ -164,6 +166,8 @@ public sealed class NoteService(
         await CheckMovesNoBranchOntoPagesAsync(space.Id, movedNotes, from, to);
         await MoveNotesAsync(caller, space.Id, movedNotes, from, to);
         await MoveConnectionsAsync(caller, space.Id, from, to);
+        await shareLinkRepository.MoveLinksAsync(space.Id, from, to);
+        await shareLinkRepository.DeleteLinksWithoutPagesAsync(space.Id);
         await transaction.CommitAsync();
     }
 
@@ -379,6 +383,7 @@ public sealed class NoteService(
 
         var ids = notes.Select(note => note.Id).ToArray();
         await noteRepository.MoveToTrashAsync(ids, caller.UserId);
+        await shareLinkRepository.DeleteLinksWithoutPagesAsync(space.Id);
         foreach (var note in notes)
         {
             await noteChangePublisher.PublishAsync(new NoteChangedEvent(space.Id, note.Path, DeletedVersion, caller.UserId));

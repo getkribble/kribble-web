@@ -22,6 +22,7 @@ using Server.Pictures;
 using Server.Publishing;
 using Server.Search;
 using Server.Shared;
+using Server.ShareLinks;
 using Server.Spaces;
 using Server.Teams;
 
@@ -63,6 +64,8 @@ services.AddScoped<SpaceService>();
 services.AddScoped<NoteRepository>();
 services.AddScoped<NoteService>();
 services.AddScoped<NoteChangePublisher>();
+services.AddScoped<ShareLinkRepository>();
+services.AddScoped<ShareLinkService>();
 services.AddScoped<CommentRepository>();
 services.AddScoped<CommentService>();
 services.AddSingleton<FileStore>();
@@ -224,9 +227,10 @@ app.MapGet("/health", async (Database database) =>
 // Without this, a wrong address in the API would return the web app.
 app.MapFallback("/api/{**path}", () => { throw new NotFoundException("There is nothing at this address."); }).RequireAuthorization();
 
-// All other addresses belong to the web app. Addresses of pages need the second line,
+// All other addresses belong to the web app. Addresses of pages need the other two lines,
 // because the first one ignores paths that look like a file, such as a page named v1.2.
 app.MapFallbackToFile("index.html");
 app.MapFallbackToFile("/s/{**path}", "index.html");
+app.MapFallbackToFile("/shared/{**path}", "index.html");
 
 app.Run();

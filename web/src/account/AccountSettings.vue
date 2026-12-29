@@ -17,7 +17,7 @@ const SECTIONS: SettingsSection[] = [
     name: 'CLI and agents',
     description:
       'Access for agents, the command line and editor extensions. ' +
-      'A token has the same access as you, except to accounts, members and sites.',
+      'A token has the same access as you, including to your personal spaces, except to accounts, members and sites.',
   },
 ]
 

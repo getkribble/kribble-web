@@ -34,7 +34,7 @@ async function requestOverview() {
   let newOverview = firstOverview
   teams.value = newTeams
   spacesOfAllTeams.value = newSpaces
-  if (!currentTeam.value) setCurrentTeam(newTeams[0]?.slug ?? '')
+  if (!currentTeam.value) setCurrentTeam((newTeams.find((team) => !team.isPersonal) ?? newTeams[0])?.slug ?? '')
 
   // On the first visit, or when the team changed meanwhile.
   while (requestedTeam !== currentTeamSlug.value) {
@@ -50,6 +50,11 @@ export async function showTeam(slug: string) {
   if (slug === currentTeamSlug.value) return
   setCurrentTeam(slug)
   await loadOverview()
+}
+
+export async function showPersonalTeam() {
+  const { slug } = await api.getOrAddPersonalTeam()
+  await showTeam(slug)
 }
 
 function setCurrentTeam(slug: string) {

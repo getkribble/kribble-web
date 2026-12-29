@@ -12,13 +12,13 @@ export const TEAM_ROLE_CHOICES: { value: Role; label: string }[] = [
 /** Adds a space to the current team. */
 export async function addSpace() {
   const team = currentTeam.value!
+  const nameHint = team.isPersonal ? 'Only you can open your personal spaces.' : 'A space is a group of pages with the same access.'
+  const nameField = { name: 'name', label: 'Name', hint: nameHint }
+  const accessField = { name: 'teamRole', label: `Access for everyone in ${team.name}`, choices: TEAM_ROLE_CHOICES }
   const values = await openDialog({
     title: 'New space',
     button: 'Create',
-    fields: [
-      { name: 'name', label: 'Name', hint: 'A space is a group of pages with the same access.' },
-      { name: 'teamRole', label: `Access for everyone in ${team.name}`, choices: TEAM_ROLE_CHOICES },
-    ],
+    fields: team.isPersonal ? [nameField] : [nameField, accessField],
   })
   if (!values?.name) return
 
@@ -26,7 +26,7 @@ export async function addSpace() {
     name: values.name,
     slug: createSlug(values.name),
     team: team.slug,
-    teamRole: values.teamRole as Role,
+    teamRole: team.isPersonal ? 'writer' : (values.teamRole as Role),
   })
   await router.push(`/s/${space.slug}/`)
 }

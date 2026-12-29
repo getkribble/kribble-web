@@ -30,6 +30,24 @@ public sealed class FileRepository(Database database)
     }
 
     /// <summary>
+    /// Finds a file only when it is in a folder, or a page there links to it. <paramref name="usedAt"/> is the path of the
+    /// folder, or of a single page, or empty for the whole space.
+    /// </summary>
+    public Task<StoredFile?> FindFileUsedAtAsync(Guid spaceId, string path, string usedAt)
+    {
+        const string sql =
+            """
+            select path, hash, size from files f
+            where space_id = @spaceId and path = @path and (@usedAt = '' or starts_with(path, @usedAt || '/') or exists (
+                select from notes n
+                where n.space_id = f.space_id and n.deleted_at is null and n.links @> array[f.path]
+                    and (n.path = @usedAt or starts_with(n.path, @usedAt || '/'))))
+            """;
+
+        return database.QueryFirstOrDefaultAsync<StoredFile>(sql, new { spaceId, path, usedAt });
+    }
+
+    /// <summary>
     /// The files whose path starts with a prefix, and files elsewhere that the pages with that
     /// prefix link to.
     /// </summary>

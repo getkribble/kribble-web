@@ -25,6 +25,10 @@ const sections = computed(() => {
   // A git branch has the other settings from its space.
   if (space.details.value!.parent) return [sitesSection]
 
+  if (space.details.value!.isPersonal) {
+    return [{ id: 'general', name: 'General', description: 'The name of the space, and moving it to a team.' }]
+  }
+
   const visibleSections: SettingsSection[] = []
   if (space.isOwner.value) {
     visibleSections.push({ id: 'general', name: 'General', description: 'The name of the space and the team’s access.' })
@@ -48,11 +52,12 @@ const form = reactive({
   teamRole: space.details.value!.teamRole,
 })
 
-/** The space's own team, and those that the user is in. */
+/** The space's own team, and those that the user is in. A space can't move from a team to the personal ones. */
 const teamChoices = computed(() =>
   teams.value
-    .filter((team) => team.isMember || team.slug === space.details.value!.team)
+    .filter((team) => (team.isMember && !team.isPersonal) || team.slug === space.details.value!.team)
     .map((team) => ({ value: team.slug, label: team.name })))
+const willBePersonal = computed(() => space.details.value!.isPersonal && form.team === space.details.value!.team)
 const team = computed(() => teams.value.find((team) => team.slug === space.details.value!.team))
 
 async function saveSpace() {
@@ -214,8 +219,11 @@ function describeSitePlace(site: Site) {
           <label v-if="teamChoices.length > 1" class="field">
             Team
             <Select v-model="form.team" :choices="teamChoices" />
+            <small v-if="space.details.value!.isPersonal">
+              Only you can open this space. Select a team to share it with its members. It can’t become personal again.
+            </small>
           </label>
-          <label class="field">
+          <label v-if="!willBePersonal" class="field">
             Team access
             <Select v-model="form.teamRole" :choices="TEAM_ROLE_CHOICES" />
             <small>

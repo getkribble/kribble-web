@@ -1,6 +1,7 @@
 using Server.Live;
 using Server.Notes;
 using Server.Shared;
+using Server.ShareLinks;
 
 namespace Server.GitSync;
 
@@ -18,6 +19,7 @@ public sealed record RepositoryChanges(
 public sealed class GitPageUpdater(
     GitConnectionRepository gitConnectionRepository,
     NoteRepository noteRepository,
+    ShareLinkRepository shareLinkRepository,
     NoteChangePublisher noteChangePublisher,
     Engine engine)
 {
@@ -72,6 +74,8 @@ public sealed class GitPageUpdater(
         }
 
         await RelinkOtherPagesAsync(branch, movedPaths);
+        await shareLinkRepository.MoveLinksToPagesAsync(branch.SpaceId, movedPaths);
+        await shareLinkRepository.DeleteLinksWithoutPagesAsync(branch.SpaceId);
 
         return skippedFiles;
     }

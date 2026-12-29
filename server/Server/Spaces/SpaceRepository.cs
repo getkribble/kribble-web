@@ -6,12 +6,23 @@ namespace Server.Spaces;
 /// <summary>
 /// Team is the address of the team, TeamRole the role of its members in the space, and Role the caller's role. A
 /// hidden space has the pages of a git branch and a ParentId. Everything besides its pages is that of its parent.
+/// A personal space belongs to a single user.
 /// </summary>
-public sealed record Space(Guid Id, string Slug, string Name, string Team, Role TeamRole, Role Role, Guid? ParentId = null, string? Parent = null)
+public sealed record Space(
+    Guid Id, string Slug, string Name, string Team, bool IsPersonal, Role TeamRole, Role Role, Guid? ParentId = null, string? Parent = null)
 {
     /// <summary>The space whose members and team also apply to this one.</summary>
     [JsonIgnore]
     public Guid PermissionSpaceId => ParentId ?? Id;
+
+    /// <summary>Throws for a personal space, which has no other members, sites or git repositories.</summary>
+    public void RequireNotPersonal()
+    {
+        if (IsPersonal)
+        {
+            throw new InvalidRequestException($"{Name} is a personal space. Move it to a team first.");
+        }
+    }
 }
 
 public sealed record Member(Guid UserId, string Name, string Email, Role Role);
@@ -33,7 +44,8 @@ public sealed class SpaceRepository(Database database)
 
     private const string SelectSpaces =
         $"""
-        select s.id, s.slug, parent.name, t.slug as Team, parent.team_role as TeamRole, {RoleOfUser} as Role, s.parent_id as ParentId,
+        select s.id, s.slug, parent.name, t.slug as Team, t.personal_user_id is not null as IsPersonal,
+            parent.team_role as TeamRole, {RoleOfUser} as Role, s.parent_id as ParentId,
             case when s.parent_id is not null then parent.slug end as Parent
         from spaces s
         join spaces parent on parent.id = coalesce(s.parent_id, s.id)
@@ -56,6 +68,14 @@ public sealed class SpaceRepository(Database database)
         const string sql = $"{SelectSpaces} where s.slug = @slug";
 
         return database.QueryFirstOrDefaultAsync<Space>(sql, new { slug, userId });
+    }
+
+    /// <summary>Also finds a space in which the user has no role.</summary>
+    public Task<Space?> FindSpaceAsync(Guid id, Guid userId)
+    {
+        const string sql = $"{SelectSpaces} where s.id = @id";
+
+        return database.QueryFirstOrDefaultAsync<Space>(sql, new { id, userId });
     }
 
     /// <summary>

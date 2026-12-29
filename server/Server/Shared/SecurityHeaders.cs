@@ -18,6 +18,12 @@ public static class SecurityHeaders
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
 
+            var isShared = httpContext.Request.Path.StartsWithSegments("/shared") || httpContext.Request.Path.StartsWithSegments("/api/shared");
+            if (isShared)
+            {
+                headers["X-Robots-Tag"] = "noindex";
+            }
+
             var isSite = httpContext.Request.Path.StartsWithSegments("/sites");
             if (!isSite)
             {

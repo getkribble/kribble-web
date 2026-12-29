@@ -1,28 +1,33 @@
 <script setup lang="ts">
 import { ChevronRight, FileText, Folder, GitBranch } from '@lucide/vue'
+import { inject } from 'vue'
 import { getPageMenu } from '../page/page-menu'
 import { isNewPage } from '../page/unsaved-drafts'
-import { useSpace } from '../space/space'
+import { useShownPages } from '../space/shown-pages'
+import { spaceKey } from '../space/space'
 import type { TreeEntry } from '../space/tree'
 import { openMenu } from '../ui/open-menu'
 import { canDrag, getDropClass, onDragEnd, onDragLeave, onDragOver, onDragStart, onDrop } from './dragging'
 
 defineProps<{ entries: TreeEntry[] }>()
-const space = useSpace()
+const { currentPath, openFolders, getPageAddress } = useShownPages()
+/** Null for the pages of a share link, which can only be read. */
+const space = inject(spaceKey, null)
+
 function toggleFolder(path: string) {
-  if (space.openFolders.has(path)) space.openFolders.delete(path)
-  else space.openFolders.add(path)
+  if (openFolders.has(path)) openFolders.delete(path)
+  else openFolders.add(path)
 }
 
 /** Opens a folder in the sidebar and on the screen. Another click on it only folds it. */
 function onEntryClick(entry: TreeEntry) {
   if (!entry.isFolder) return
   if (isCurrent(entry)) toggleFolder(entry.path)
-  else space.openFolders.add(entry.path)
+  else openFolders.add(entry.path)
 }
 
 function isCurrent(entry: TreeEntry) {
-  return space.currentPath.value === getPath(entry)
+  return currentPath.value === getPath(entry)
 }
 
 function getPath(entry: TreeEntry) {
@@ -31,7 +36,7 @@ function getPath(entry: TreeEntry) {
 
 /** Null for anything but a connected folder. */
 function getBranchName(entry: TreeEntry) {
-  const openBranch = space.git.findOpenBranch(entry.path)
+  const openBranch = space?.git.findOpenBranch(entry.path)
   return openBranch?.connection.folder === entry.path ? openBranch.branch.name : null
 }
 </script>
@@ -40,24 +45,24 @@ function getBranchName(entry: TreeEntry) {
   <ul class="tree">
     <li v-for="entry in entries" :key="entry.path">
       <RouterLink
-        :to="space.getPageAddress(getPath(entry))"
+        :to="getPageAddress(getPath(entry))"
         class="side-row"
         :class="[getDropClass(entry), { selected: isCurrent(entry) }]"
-        :draggable="canDrag(space, entry)"
+        :draggable="space !== null && canDrag(space, entry)"
         @click="onEntryClick(entry)"
-        @contextmenu="openMenu($event, getPageMenu(space, entry))"
+        @contextmenu="space && openMenu($event, getPageMenu(space, entry))"
         @dragstart="onDragStart($event, entry)"
-        @dragover="onDragOver($event, space, entry)"
+        @dragover="space && onDragOver($event, space, entry)"
         @dragleave="onDragLeave"
-        @drop="onDrop($event, space)"
+        @drop="space && onDrop($event, space)"
         @dragend="onDragEnd"
       >
         <button
           v-if="entry.isFolder"
           class="fold"
-          :class="{ open: space.openFolders.has(entry.path) }"
+          :class="{ open: openFolders.has(entry.path) }"
           :aria-label="`Open ${entry.title}`"
-          :aria-expanded="space.openFolders.has(entry.path)"
+          :aria-expanded="openFolders.has(entry.path)"
           @click.prevent.stop="toggleFolder(entry.path)"
         >
           <Folder class="icon" />
@@ -69,10 +74,10 @@ function getBranchName(entry: TreeEntry) {
         <span v-else-if="getBranchName(entry)" class="branch" :title="`Branch: ${getBranchName(entry)}`">
           <GitBranch class="icon tiny" />
         </span>
-        <span v-else-if="entry.page && space.git.waitingPaths.value.has(entry.page)" class="waiting" title="Not in git yet" />
+        <span v-else-if="entry.page && space?.git.waitingPaths.value.has(entry.page)" class="waiting" title="Not in git yet" />
       </RouterLink>
       <Transition name="unfold">
-        <div v-if="entry.isFolder && space.openFolders.has(entry.path)" class="inside">
+        <div v-if="entry.isFolder && openFolders.has(entry.path)" class="inside">
           <TreeList :entries="entry.children" />
         </div>
       </Transition>

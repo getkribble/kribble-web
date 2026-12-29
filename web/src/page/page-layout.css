@@ -9,6 +9,7 @@
 }
 
 .note > aside { flex: none; width: 20rem; padding-left: 1.5rem; }
+.beside { position: sticky; top: 4.5rem; display: grid; gap: 2rem; }
 
 @media (max-width: 1200px) {
   .note > aside { width: 16rem; }

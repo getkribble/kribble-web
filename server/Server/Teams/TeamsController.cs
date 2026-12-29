@@ -29,6 +29,13 @@ public sealed class TeamsController(TeamService teamService) : ApiController
         return teamService.AddTeamAsync(Caller, request.Name, request.Slug);
     }
 
+    /// <summary>Returns the caller's personal team, and adds it when they don't have one yet.</summary>
+    [HttpPost("personal")]
+    public Task<Team> GetOrAddPersonalTeam()
+    {
+        return teamService.GetOrAddPersonalTeamAsync(Caller);
+    }
+
     /// <summary>For members of the team, and for administrators.</summary>
     [HttpGet("{team}")]
     public Task<Team> GetTeam(string team)

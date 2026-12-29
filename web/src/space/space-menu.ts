@@ -1,7 +1,8 @@
-import { Download, FilePlus, FolderPlus, Settings, Trash2, Upload } from '@lucide/vue'
+import { Download, FilePlus, FolderPlus, Link, Settings, Trash2, Upload } from '@lucide/vue'
 import { createSpaceApi, type Space } from '../api'
 import { addFolder, addPage, importIntoFolder } from '../page/page-actions'
 import { router } from '../router'
+import { openShareDialog } from '../sharing/open-share-dialog'
 import type { MenuItem } from '../ui/open-menu'
 import type { SpaceState } from './space'
 
@@ -37,6 +38,11 @@ export function getSpaceMenu(space: Space, openSpace: SpaceState | null): MenuIt
     action: () => doInSpace((opened) => importIntoFolder(opened, '')),
   }
   const download = { label: 'Download as .zip', icon: Download, action: () => createSpaceApi(slug).downloadZip('') }
+  const share = {
+    label: 'Share with a link',
+    icon: Link,
+    action: () => openShareDialog({ space: slug, path: '', title: space.name, kind: 'space' }),
+  }
   const trash = { label: 'Trash', icon: Trash2, action: () => router.push(`/s/${slug}/-/trash`) }
   const settings = {
     label: isBranch ? 'Branch sites' : 'Space settings',
@@ -46,6 +52,7 @@ export function getSpaceMenu(space: Space, openSpace: SpaceState | null): MenuIt
   return [
     canWrite ? addItems : [],
     canWrite ? [importItem, download] : [download],
+    canManagePages && !isBranch ? [share] : [],
     canManagePages ? [trash, settings] : [settings],
   ]
 }

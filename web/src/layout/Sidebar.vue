@@ -13,7 +13,7 @@ import { spaceKey } from '../space/space'
 import { getSpaceMenu } from '../space/space-menu'
 import { addTeam } from '../teams/add-team'
 import TeamLogo from '../teams/TeamLogo.vue'
-import { currentTeam, isOverviewLoaded, loadOverview, showTeam, spaces, teams } from '../teams/teams-and-spaces'
+import { currentTeam, isOverviewLoaded, loadOverview, showPersonalTeam, showTeam, spaces, teams } from '../teams/teams-and-spaces'
 import { type MenuItem, openMenu, openWideMenu } from '../ui/open-menu'
 import { getDropClass, onDragLeave, onDragOver, onDrop } from './dragging'
 import TreeList from './TreeList.vue'
@@ -34,22 +34,32 @@ onMounted(loadOverview)
 
 function openTeamMenu(event: MouseEvent) {
   const team = currentTeam.value
-  const teamItems = teams.value.map(({ name, slug }) => ({
+  const personalItems: MenuItem[] = []
+  // Not for guests.
+  if (teams.value.some(({ isMember }) => isMember)) {
+    personalItems.push({ label: 'Personal', isChosen: team?.isPersonal ?? false, action: openPersonalTeam })
+  }
+  const teamItems = teams.value.filter(({ isPersonal }) => !isPersonal).map(({ name, slug }) => ({
     label: name,
     isChosen: slug === team?.slug,
     action: () => changeTeam(slug),
   }))
   const otherItems: MenuItem[] = []
-  if (team?.isMember) {
+  if (team?.isMember && !team.isPersonal) {
     otherItems.push({ label: 'Team settings', icon: Settings, action: () => router.push(`/teams/${team.slug}`) })
   }
   if (isAdmin.value) otherItems.push({ label: 'New team', icon: Users, action: addTeam })
-  openWideMenu(event, [teamItems, otherItems])
+  openWideMenu(event, [personalItems, teamItems, otherItems])
 }
 
 async function changeTeam(slug: string) {
   await router.push('/')
   await showTeam(slug)
+}
+
+async function openPersonalTeam() {
+  await router.push('/')
+  await showPersonalTeam()
 }
 
 function isOpenSpace(slug: string) {
@@ -140,37 +150,12 @@ function isOpenSpace(slug: string) {
   </aside>
 </template>
 
+<style scoped src="./sidebar.css"></style>
 <style scoped>
-.side {
-  display: flex;
-  flex-direction: column;
-  border-right: 1px solid var(--line);
-  background: var(--side);
-}
-
-.top { display: flex; align-items: center; margin: 0.5rem 0.5rem 0.25rem; }
 .narrow-only { display: none; }
-
-.head {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.625rem;
-  min-width: 0;
-  padding: 0.375rem 0.5rem;
-  border-radius: 0.75rem;
-  text-align: left;
-}
 
 .head:hover { background: var(--hover); }
 .head.loading { visibility: hidden; }
-
-.head strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.2;
-}
 
 .head .meta { display: block; font-size: 12px; }
 
@@ -190,23 +175,6 @@ function isOpenSpace(slug: string) {
 .search-button kbd { border: 0; }
 .home { margin: 0 0.5rem; width: auto; }
 
-.scroll {
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.25rem 0.5rem 1rem;
-}
-
-.heading {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.75rem 0.5rem 0.25rem;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-faint);
-}
-
 .heading:hover { color: var(--text-soft); }
 .heading .icon { opacity: 0; transition: rotate 0.15s; }
 .heading:hover .icon, .heading[aria-expanded='false'] .icon { opacity: 0.8; }
@@ -217,10 +185,7 @@ function isOpenSpace(slug: string) {
 .row:hover .add, .row .add:focus-visible { opacity: 1; }
 .space { position: relative; }
 .space:has(.add) .side-row { padding-right: 2.75rem; }
-.space .side-row { font-weight: 500; color: var(--text); }
 .space .add { position: absolute; right: 0.25rem; top: 0.2rem; }
-.coloured { opacity: 1 !important; }
-.dark .coloured { filter: brightness(1.7); }
 .back { padding-left: 1.5rem; font-size: 13px; color: var(--accent-text); }
 
 @media (hover: none) {
@@ -228,10 +193,8 @@ function isOpenSpace(slug: string) {
 }
 
 @media (pointer: coarse) {
-  .head strong { font-size: 18px; }
   .head .meta { font-size: 13px; }
   .search-button { min-height: 2.75rem; font-size: 16px; }
-  .heading { font-size: 14px; }
   .add.bare { width: 2.75rem; height: 2.75rem; }
   .space .add { top: 0; }
 }

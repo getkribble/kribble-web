@@ -90,6 +90,23 @@ public sealed class GitSyncTests(GitTestApp app) : IClassFixture<GitTestApp>
     }
 
     [Fact]
+    public async Task Share_links_follow_pages_that_are_renamed_or_deleted_in_git()
+    {
+        var repository = app.CreateRepository();
+        repository.Push("Start", new Dictionary<string, string?> { ["a.md"] = TwoParagraphs, ["b.md"] = "# B" });
+        var connected = await app.Connect(repository);
+        var links = $"/api/spaces/{connected.Space}/share-links";
+        await app.Admin.Post(links, new { path = "docs/a.md" });
+        await app.Admin.Post(links, new { path = "docs/b.md" });
+
+        repository.PushRename("a.md", "guides/a.md");
+        repository.Push("Delete B", "b.md", null);
+        await connected.Fetch();
+
+        Assert.Equal(["docs/guides/a.md"], (await app.Admin.Get(links)).GetFromEach("path"));
+    }
+
+    [Fact]
     public async Task Changes_on_both_sides_are_merged()
     {
         var repository = app.CreateRepository();

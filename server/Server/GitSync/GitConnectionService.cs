@@ -108,6 +108,7 @@ public sealed class GitConnectionService(
     {
         caller.RequirePerson();
         var space = await spaceAccess.RequireRoleAsync(caller, slug, Role.Owner);
+        space.RequireNotPersonal();
         if (space.ParentId is not null)
         {
             throw new InvalidRequestException("A git branch can't be connected to a repository.");

@@ -27,7 +27,7 @@ Server -> Site generator: builds sites
 
 1. **Only the engine knows what a page means.** All other parts use it, so a page looks the same everywhere.
 2. **The markdown text is the page.** The server stores it unchanged. Only links are updated when a page moves.
-3. **Only the server checks permissions.** This happens in `SpaceAccess.RequireRoleAsync`. `RoleOfUser` in `SpaceRepository` combines [teams](teams-and-permissions.md) and roles.
+3. **Only the server checks permissions.** This happens in `SpaceAccess.RequireRoleAsync`, and for visitors with a share link in `ShareLinkService`. `RoleOfUser` in `SpaceRepository` combines [teams](teams-and-permissions.md) and roles.
 4. **Every save specifies the version it is based on.** If there is a newer one, the server rejects it, and the client merges the changes and tries again.
 5. **The product name is only defined in `product.json`.**
 

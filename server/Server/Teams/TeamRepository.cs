@@ -4,8 +4,9 @@ namespace Server.Teams;
 
 /// <summary>
 /// A team, with the hash of its picture and the caller's membership. Users with a role in one of its spaces also see the team, but aren't members.
+/// A personal team has the private spaces of its only member.
 /// </summary>
-public sealed record Team(Guid Id, string Slug, string Name, string? Picture, bool IsMember, bool IsOwner);
+public sealed record Team(Guid Id, string Slug, string Name, string? Picture, bool IsPersonal, bool IsMember, bool IsOwner);
 
 public sealed record TeamMember(Guid UserId, string Name, string Email, bool IsOwner);
 
@@ -15,7 +16,7 @@ public sealed class TeamRepository(Database database)
 {
     private const string SelectTeams =
         """
-        select t.id, t.slug, t.name, t.picture, m.user_id is not null as IsMember, coalesce(m.is_owner, false) as IsOwner
+        select t.id, t.slug, t.name, t.picture, t.personal_user_id is not null as IsPersonal, m.user_id is not null as IsMember, coalesce(m.is_owner, false) as IsOwner
         from teams t left join team_members m on m.team_id = t.id and m.user_id = @userId
         """;
 
@@ -34,6 +35,7 @@ public sealed class TeamRepository(Database database)
         return database.QueryAsync<Team>(sql, new { userId });
     }
 
+    /// <summary>All except the personal ones.</summary>
     public Task<List<TeamSize>> GetAllTeamsAsync()
     {
         const string sql =
@@ -41,7 +43,7 @@ public sealed class TeamRepository(Database database)
             select slug, name,
                 (select count(*)::int from team_members where team_id = t.id) as Members,
                 (select count(*)::int from spaces where team_id = t.id and parent_id is null) as Spaces
-            from teams t order by lower(name)
+            from teams t where personal_user_id is null order by lower(name)
             """;
 
         return database.QueryAsync<TeamSize>(sql);
@@ -56,6 +58,14 @@ public sealed class TeamRepository(Database database)
     public Task AddTeamAsync(Guid id, string slug, string name)
     {
         return database.ExecuteAsync("insert into teams (id, slug, name) values (@id, @slug, @name)", new { id, slug, name });
+    }
+
+    /// <summary>Throws when the user already has a personal team.</summary>
+    public Task AddPersonalTeamAsync(Guid id, string slug, string name, Guid userId)
+    {
+        const string sql = "insert into teams (id, slug, name, personal_user_id) values (@id, @slug, @name, @userId)";
+
+        return database.ExecuteAsync(sql, new { id, slug, name, userId });
     }
 
     public Task RenameTeamAsync(Guid id, string name)

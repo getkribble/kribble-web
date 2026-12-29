@@ -1,4 +1,4 @@
-import { computed, inject, type InjectionKey, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, inject, type InjectionKey, onScopeDispose, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { createSpaceApi, type Note, type NoteSummary, type Space, type SpaceEventListener } from '../api'
 import type { LinkTarget } from '../editor/link-completion'
@@ -8,7 +8,8 @@ import { createGitState } from '../git/git-state'
 import { getNewPages, isNewPage, loadNewPages } from '../page/unsaved-drafts'
 import { escapePath, getFolder, getPageAddress, getPageLocation, getRelativePath, joinPath, toFileName } from '../paths'
 import { showTeam } from '../teams/teams-and-spaces'
-import { buildTree, getFolderChain } from './tree'
+import { createOpenFolders } from './shown-pages'
+import { buildTree, getPathOfAddress } from './tree'
 
 /** Moving a folder sends many events at once, which share one reload. */
 const RELOAD_DELAY_MS = 150
@@ -64,14 +65,7 @@ export function createSpaceState(slug: string) {
 
   const route = useRoute()
   /** The path of the open page or folder. For a folder with its own page, the path of that page. */
-  const currentPath = computed(() => getPathOfAddress(String(route.params.path ?? '')))
-
-  function getPathOfAddress(address: string) {
-    if (address && !address.endsWith('/') && hasPage(`${address}.md`)) return `${address}.md`
-
-    const folder = address.replace(/\/$/, '')
-    return findFolderPage(folder, hasPage) ?? folder
-  }
+  const currentPath = computed(() => getPathOfAddress(String(route.params.path ?? ''), hasPage))
 
   const canWrite = computed(() => details.value?.role === 'writer' || details.value?.role === 'owner')
 
@@ -97,20 +91,6 @@ export function createSpaceState(slug: string) {
       ...files.value.map((file) => ({ relativePath: getRelativePath(fromPath, file), title: '' })),
     ]
   }
-
-  // ---- the folders in the sidebar ----
-
-  const openFolders = reactive(new Set<string>())
-  /** The last path whose folders were opened. */
-  let shownPath = ''
-
-  // Folders open only once for a path, so that the user can fold them afterwards.
-  watch([currentPath, tree], () => {
-    const folders = getFolderChain(tree.value, currentPath.value)
-    if (folders.length === 0 || currentPath.value === shownPath) return
-    shownPath = currentPath.value
-    for (const folder of folders) openFolders.add(folder.path)
-  }, { immediate: true })
 
   // ---- the pages that were open before ----
 
@@ -224,7 +204,7 @@ export function createSpaceState(slug: string) {
     notes,
     pages,
     tree,
-    openFolders,
+    openFolders: createOpenFolders(currentPath, tree),
     currentPath,
     getLinkTargets,
     getFolderPage,

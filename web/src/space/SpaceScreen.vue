@@ -6,6 +6,7 @@ import { isPlainShortcut } from '../browser'
 import AppLayout, { type Crumb } from '../layout/AppLayout.vue'
 import { addPage } from '../page/page-actions'
 import { getFolder } from '../paths'
+import { shownPagesKey } from './shown-pages'
 import { createSpaceState, spaceKey } from './space'
 import { doWaitingAction } from './space-menu'
 import { getFolderChain } from './tree'
@@ -18,6 +19,7 @@ const route = useRoute()
 
 const space = createSpaceState(props.space)
 provide(spaceKey, space)
+provide(shownPagesKey, space)
 
 onMounted(async () => {
   await space.load()

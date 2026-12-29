@@ -26,6 +26,9 @@ public sealed partial class AuthorizationTests(TestApp app) : IClassFixture<Test
         "GET /health",
         "POST /api/git/webhook",
         "GET /sites/{slug}/{**path}",
+        "GET /api/shared/{secret}",
+        "GET /api/shared/{secret}/notes/{**path}",
+        "GET /api/shared/{secret}/files/{**path}",
     ];
 
     /// <summary>
@@ -116,8 +119,8 @@ public sealed partial class AuthorizationTests(TestApp app) : IClassFixture<Test
         {
             var route = "/" + routeEndpoint.RoutePattern.RawText!.TrimStart('/');
 
-            // These two return the web app, which is public.
-            var isWebApp = route.Contains(":nonfile") || route == "/s/{**path}";
+            // These return the web app, which is public.
+            var isWebApp = route.Contains(":nonfile") || route is "/s/{**path}" or "/shared/{**path}";
             if (isWebApp)
             {
                 continue;

@@ -27,6 +27,8 @@ export interface Team {
   name: string
   /** The hash of the picture. */
   picture: string | null
+  /** For the private spaces of the user. */
+  isPersonal: boolean
   /** False for a user who only has a role in some of its spaces. */
   isMember: boolean
   isOwner: boolean
@@ -52,6 +54,8 @@ export interface Space {
   name: string
   /** The slug of its team. */
   team: string
+  /** Only for one person, without members, sites or git. */
+  isPersonal: boolean
   /** The role of every team member. */
   teamRole: Role
   /** The role of the user. */
@@ -106,6 +110,31 @@ export interface Comment {
   editedAt: string | null
   resolvedAt: string | null
 }
+
+/** A link that shows a page, folder or space to anyone without an account. */
+export interface ShareLink {
+  id: string
+  /** The path of a page or folder. Empty for the whole space. */
+  path: string
+  /** The end of its address. */
+  secret: string
+  author: string
+  createdAt: string
+  /** Null for a link that never expires. */
+  expiresAt: string | null
+  /** False when the author can no longer edit the space. */
+  isWorking: boolean
+}
+
+/** What a link shows. Folders around the shared path have the name * in all paths. */
+export interface SharedContent {
+  /** The path of a page or folder. Empty for a whole space. */
+  path: string
+  name: string
+  notes: NoteSummary[]
+}
+
+export type SharedNote = Pick<Note, 'path' | 'text' | 'title' | 'updatedAt'>
 
 export interface SearchResult {
   space: string
@@ -394,6 +423,11 @@ export const api = {
     return requestJson<Team>('POST', '/teams', { name, slug })
   },
 
+  /** The user's personal team. The server adds it with a first space when the user doesn't have one yet. */
+  getOrAddPersonalTeam() {
+    return requestJson<Team>('POST', '/teams/personal')
+  },
+
   getOverview(team: string) {
     return requestJson<Overview>('GET', `/home?team=${team}`)
   },
@@ -408,6 +442,20 @@ export const api = {
     const branch = branchSpace ? `&branch=${branchSpace}` : ''
     return requestJson<SearchResult[]>('GET', `/search?words=${encodeURIComponent(words)}&team=${team}${branch}`)
   },
+}
+
+/** For visitors with a share link, also without an account. */
+export function createSharedApi(secret: string) {
+  const root = `/shared/${encodeURIComponent(secret)}`
+
+  return {
+    getContent() {
+      return requestJson<SharedContent>('GET', root)
+    },
+    getNote(path: string) {
+      return requestJson<SharedNote>('GET', `${root}/notes/${escapePath(path)}`)
+    },
+  }
 }
 
 export function createTeamApi(slug: string) {
@@ -534,6 +582,17 @@ export function createSpaceApi(slug: string) {
     /** Returns the path of the file, which gets a number when `path` is taken. */
     uploadFile(path: string, file: Blob) {
       return requestJson<{ path: string }>('POST', `${root}/files/${escapePath(path)}`, file)
+    },
+
+    getShareLinks() {
+      return requestJson<ShareLink[]>('GET', `${root}/share-links`)
+    },
+    /** Without `hours` the link never expires. */
+    addShareLink(path: string, hours: number | undefined) {
+      return requestJson<ShareLink>('POST', `${root}/share-links`, { path, hours })
+    },
+    deleteShareLink(id: string) {
+      return requestWithoutResult('DELETE', `${root}/share-links/${id}`)
     },
 
     getComments(path: string) {

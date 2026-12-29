@@ -1648,6 +1648,32 @@ test('the sidebar and the search show one team at a time', async ({ page, space 
   await expect(sidebar.getByRole('link', { name: `Space ${space}`, exact: true })).toBeVisible()
 })
 
+test('personal spaces are only for one person, until they move to a team', async ({ page, space }) => {
+  await page.goto('/')
+  const sidebar = page.locator('.side')
+  await sidebar.getByTitle('Team menu').click()
+  await page.getByRole('menuitemradio', { name: 'Personal', exact: true }).click()
+  await expect(sidebar.getByRole('link', { name: 'Notes', exact: true })).toBeVisible()
+  await expect(sidebar.getByText(`Space ${space}`)).toHaveCount(0)
+
+  const name = `Plan ${space}`
+  await sidebar.getByTitle('New space').click()
+  await expect(page.getByLabel(/^Access for everyone/)).toHaveCount(0)
+  await page.getByLabel('Name').fill(name)
+  await page.getByRole('button', { name: 'Create' }).click()
+  await sidebar.getByRole('link', { name, exact: true }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Space settings' }).click()
+  await expect(page.getByRole('link', { name: 'General' })).toBeVisible()
+  for (const section of ['People', 'Git', 'Sites']) await expect(page.getByRole('link', { name: section, exact: true })).toHaveCount(0)
+
+  await expect(page.getByLabel('Team access')).toHaveCount(0)
+  await page.getByText('Personal', { exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'Team', exact: true }).click()
+  await expect(page.getByLabel('Team access')).toBeVisible()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('link', { name: 'People', exact: true })).toBeVisible()
+})
+
 test('an invite from a space is for a member of the team, or for a guest', async ({ browser, page, space }) => {
   const otherSpace = `${space}-other`
   await page.request.post('/api/spaces', { data: { slug: otherSpace, name: `Other ${space}`, team: 'team' } })
@@ -1717,7 +1743,7 @@ test('someone invited to a team sees its spaces, and a guest only theirs', async
   await page.request.post(`/api/spaces/${space}/members`, { data: { email: `${space}@example.com`, role: 'reader' } })
   await newUser.goto(`/s/${space}/`)
   await newUser.getByTitle('Team menu').click()
-  await expect(newUser.getByRole('menuitemradio')).toHaveCount(2)
+  await expect(newUser.getByRole('menuitemradio')).toHaveCount(3) // Personal and two teams
   await expect(newUser.getByRole('menuitem')).toHaveCount(0)
   await newUser.keyboard.press('Escape')
   await expect(newUser.locator('.side').getByText(`Space ${space}`)).toBeVisible()
