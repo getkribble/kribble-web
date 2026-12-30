@@ -29,7 +29,7 @@ Before you start, an administrator has to [allow the git host](git-hosts.md). Yo
    | **Repository URL** | HTTPS address of the repository |
    | **Folder in the repository** | Folder that contains the pages, such as `docs`. Leave it empty to use the whole repository |
    | **Branch** | Leave it empty to use the default branch |
-   | **Folder in this space** | Must not contain any pages. Leave it empty to use the whole space |
+   | **Folder in this space** | A new folder, or one without pages. Leave it empty to use the whole space |
 
 Every markdown file becomes a page. `README.md` becomes the page of its folder. Images and other files are included if a page links to them. Files that can't be imported are listed in the settings, with the reason.
 

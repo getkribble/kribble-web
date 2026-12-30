@@ -45,6 +45,41 @@ public sealed class GitSyncTests(GitTestApp app) : IClassFixture<GitTestApp>
         Assert.Equal(["teams/backend/setup.md"], await connected.GetPaths());
     }
 
+    [Theory]
+    [InlineData("index.md")]
+    [InlineData("README.md")]
+    public async Task A_new_folder_with_only_a_title_can_be_connected(string folderPage)
+    {
+        var repository = app.CreateRepository();
+        repository.Push("Start", new Dictionary<string, string?> { [folderPage] = "# Backend\n\nIt runs on Linux.", ["setup.md"] = "# Setup" });
+        var space = await app.AddSpace();
+        await app.Admin.SaveNote(space, "docs/index.md", "---\norder: 2\n---\n\n# Docs\n\n");
+
+        await app.Admin.Post($"/api/spaces/{space}/git", new { folder = "docs", address = app.GetAddress(repository), repositoryFolder = "" });
+        await app.WaitForSync(space, "main");
+
+        var notes = await app.Admin.Get($"/api/spaces/{space}/notes");
+        Assert.Equal([$"docs/{folderPage}", "docs/setup.md"], notes.GetFromEach("path").Order(StringComparer.Ordinal));
+        Assert.Equal("# Backend\n\nIt runs on Linux.", await app.Admin.GetNoteText(space, $"docs/{folderPage}"));
+        Assert.Equal("# Backend\n\nIt runs on Linux.", repository.Read(folderPage));
+    }
+
+    [Theory]
+    [InlineData("docs/index.md", "# Docs\n\nSome text.")]
+    [InlineData("docs/setup.md", "# Setup")]
+    public async Task A_folder_with_pages_cannot_be_connected(string path, string text)
+    {
+        var repository = app.CreateRepository();
+        repository.Push("Start", "README.md", "# Backend");
+        var space = await app.AddSpace();
+        await app.Admin.SaveNote(space, path, text);
+
+        var request = new { folder = "docs", address = app.GetAddress(repository), repositoryFolder = "" };
+        Assert.Equal(409, await app.Admin.GetStatus(HttpMethod.Post, $"/api/spaces/{space}/git", request));
+
+        Assert.Equal(text, await app.Admin.GetNoteText(space, path));
+    }
+
     [Fact]
     public async Task Pages_follow_changes_and_deletions_in_git()
     {
