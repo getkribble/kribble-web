@@ -108,6 +108,8 @@ function installForLinux(source, target) {
 
   const packages = join(target, 'node_modules')
   removeAlpinePackages(packages)
+  // pnpm's own files, which contain paths of this computer.
+  for (const name of ['.modules.yaml', '.pnpm-workspace-state-v1.json']) rmSync(join(packages, name))
   return packages
 }
 

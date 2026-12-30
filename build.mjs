@@ -56,7 +56,9 @@ function buildWeb() {
 
 function buildServer() {
   rmSync(join(dist, 'server'), { recursive: true, force: true })
-  run('dotnet', ['publish', 'Server', '-c', 'Release', '-o', join(dist, 'server')], { folder: 'server' })
+  // The compiler writes the path of the source code into the program.
+  const withoutLocalPath = `-p:PathMap=${root}=/kribble`
+  run('dotnet', ['publish', 'Server', '-c', 'Release', withoutLocalPath, '-o', join(dist, 'server')], { folder: 'server' })
   cpSync(join(root, 'web/dist'), join(dist, 'server/wwwroot'), { recursive: true })
   cpSync(join(root, 'LICENSE'), join(dist, 'server/LICENSE'))
 }
