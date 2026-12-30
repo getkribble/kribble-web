@@ -332,6 +332,66 @@ public sealed class GitSyncTests(GitTestApp app) : IClassFixture<GitTestApp>
     }
 
     [Fact]
+    public async Task Sites_count_the_pages_that_changed_in_git()
+    {
+        var repository = app.CreateRepository();
+        repository.Push("Start", new Dictionary<string, string?>
+        {
+            ["a.md"] = "# A\n\n![Plan](plan.png)",
+            ["b.md"] = "# B",
+            ["c.md"] = "# C",
+            ["plan.png"] = "a picture",
+        });
+        var connected = await app.Connect(repository);
+        var sites = $"/api/spaces/{connected.Space}/sites";
+        var addedSite = await app.Admin.Post(sites, new { folder = "docs", slug = "from-git", target = "", isPublic = false, settings = new { title = "Docs" } });
+        await app.WaitUntilBuilt(connected.Space, addedSite.GetText("id"));
+
+        await connected.Fetch();
+        Assert.Equal(0, await CountChanges());
+
+        repository.Push("Change B", "b.md", "# B\n\nNew");
+        await connected.Fetch();
+        Assert.Equal(1, await CountChanges());
+
+        // Kribble's own commit comes back with the next fetch.
+        await connected.Edit("docs/c.md", "# C\n\nNew");
+        await connected.WaitForSync();
+        await connected.Fetch();
+        Assert.Equal(2, await CountChanges());
+
+        // Only the picture changes, but the page looks different.
+        repository.Pull();
+        repository.Push("Better plan", "plan.png", "a better picture");
+        await connected.Fetch();
+        Assert.Equal(3, await CountChanges());
+
+        repository.Push("Delete C", "c.md", null);
+        await connected.Fetch();
+        Assert.Equal(3, await CountChanges());
+
+        await app.Admin.Post($"{sites}/{addedSite.GetText("id")}/build", new { });
+        await app.WaitUntilBuilt(connected.Space, addedSite.GetText("id"));
+        await connected.Fetch();
+        Assert.Equal(0, await CountChanges());
+
+        // The same pages again, after the folder was connected anew.
+        await app.Admin.Delete($"/api/spaces/{connected.Space}/git/{connected.ConnectionId}");
+        await app.Admin.Post(
+            $"/api/spaces/{connected.Space}/git",
+            new { folder = "docs", address = app.GetAddress(repository), repositoryFolder = "", isReplacingPages = true });
+        await connected.WaitForSync();
+        Assert.Equal(2, await CountChanges());
+
+        async Task<int> CountChanges()
+        {
+            var overview = await app.Admin.Get(sites);
+
+            return overview.GetProperty("sites")[0].GetNumber("unpublishedChanges");
+        }
+    }
+
+    [Fact]
     public async Task A_picture_whose_name_gets_other_capital_letters_is_followed()
     {
         var repository = app.CreateRepository();

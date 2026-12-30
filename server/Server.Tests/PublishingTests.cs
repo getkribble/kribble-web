@@ -111,6 +111,60 @@ public sealed class PublishingTests(PublishingTestApp app) : IClassFixture<Publi
         Assert.Equal(200, await app.Admin.GetStatus(HttpMethod.Get, "/sites/here/quests/a"));
     }
 
+    [Fact]
+    public async Task Every_site_counts_the_pages_that_changed_in_its_folder()
+    {
+        var space = await app.AddSpace();
+        foreach (var path in new[] { "home.md", "guides/a.md", "guides/b.md", "guides/c.md", "guides/d.md" })
+        {
+            await app.Admin.SaveNote(space, path, "# Page");
+        }
+
+        await app.Admin.Delete($"/api/spaces/{space}/notes/guides/d.md");
+        var sites = $"/api/spaces/{space}/sites";
+        var wholeSite = await app.Admin.Post(sites, new { folder = "", slug = "whole", target = "", isPublic = false, settings = new { title = "Whole" } });
+        var guideSite = await app.Admin.Post(sites, new { folder = "guides", slug = "guides-only", target = "", isPublic = false, settings = new { title = "Guides" } });
+        var wholeId = wholeSite.GetText("id");
+        var guideId = guideSite.GetText("id");
+        await app.WaitUntilBuilt(space, wholeId);
+        await app.WaitUntilBuilt(space, guideId);
+        Assert.Equal((0, 0), await CountChanges());
+
+        // A page that visitors never saw isn't a change.
+        await app.Admin.SaveNote(space, "guides/new.md", "# New");
+        Assert.Equal((1, 1), await CountChanges());
+        await app.Admin.Delete($"/api/spaces/{space}/notes/guides/new.md");
+        Assert.Equal((0, 0), await CountChanges());
+
+        await app.Admin.SaveNote(space, "home.md", "# Changed", baseVersion: 1);
+        Assert.Equal((1, 0), await CountChanges());
+        await app.Admin.SaveNote(space, "guides/a.md", "# Changed", baseVersion: 1);
+        await app.Admin.SaveNote(space, "guides/a.md", "# Changed twice", baseVersion: 2);
+        Assert.Equal((2, 1), await CountChanges());
+        await app.Admin.Post($"/api/spaces/{space}/move", new { from = "guides/b.md", to = "b.md" });
+        Assert.Equal((3, 2), await CountChanges());
+        await app.Admin.Delete($"/api/spaces/{space}/notes/guides/c.md");
+        Assert.Equal((4, 3), await CountChanges());
+
+        var trash = await app.Admin.Get($"/api/spaces/{space}/trash");
+        var deletedBefore = trash.EnumerateArray().Single(page => page.GetText("path") == "guides/d.md");
+        await app.Admin.Post($"/api/spaces/{space}/trash/{deletedBefore.GetText("id")}/restore", new { });
+        Assert.Equal((5, 4), await CountChanges());
+
+        await app.Admin.Post($"{sites}/{guideId}/build", new { });
+        await app.WaitUntilBuilt(space, guideId);
+        Assert.Equal((5, 0), await CountChanges());
+
+        async Task<(int Whole, int Guides)> CountChanges()
+        {
+            var overview = await app.Admin.Get(sites);
+            var changes = overview.GetProperty("sites").EnumerateArray()
+                .ToDictionary(site => site.GetText("id"), site => site.GetProperty("unpublishedChanges").GetInt32());
+
+            return (changes[wholeId], changes[guideId]);
+        }
+    }
+
     [Theory]
     [InlineData("""{ "text": "x", "link": "javascript:evil()" }""")]
     [InlineData("""{ "link": "https://example.com" }""")]

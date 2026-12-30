@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ExternalLink } from '@lucide/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { copyText } from '../page-ui'
 import { createTeamApi, type Member, type Role, type Site } from '../api'
@@ -8,7 +7,8 @@ import GitSettings from '../git/GitSettings.vue'
 import { router } from '../router'
 import { getPicture, me } from '../session'
 import SiteForm from '../sites/SiteForm.vue'
-import { describeSiteStatus, isBuilding, useSites } from '../sites/sites'
+import { isBuilding } from '../sites/sites'
+import SiteStatus from '../sites/SiteStatus.vue'
 import { loadOverview, teams } from '../teams/teams-and-spaces'
 import Avatar from '../ui/Avatar.vue'
 import { showMessage } from '../ui/messages'
@@ -42,7 +42,7 @@ const sections = computed(() => {
 })
 
 // The overview has the teams. The sidebar, which usually loads it, isn't on this screen.
-onMounted(() => Promise.all([loadOverview(), loadMembers(), loadSites()]))
+onMounted(() => Promise.all([loadOverview(), loadMembers()]))
 
 // ---- the space itself ----
 
@@ -162,7 +162,7 @@ async function copyInviteLink() {
 
 // ---- sites ----
 
-const { sites, canPublish, targets, generators, loadSites } = useSites(space)
+const { sites, canPublish, targets, generators } = space.sites
 
 const isSiteFormOpen = ref(false)
 /** Undefined for a new site. */
@@ -175,12 +175,7 @@ function openSiteForm(site?: Site) {
 
 async function onSiteSaved() {
   isSiteFormOpen.value = false
-  await loadSites()
-}
-
-async function buildSite(site: Site) {
-  await space.api.buildSite(site.id)
-  await loadSites()
+  await space.sites.load()
 }
 
 async function deleteSite(site: Site) {
@@ -193,15 +188,7 @@ async function deleteSite(site: Site) {
   if (!isConfirmed) return
 
   await space.api.deleteSite(site.id)
-  await loadSites()
-}
-
-/** "https://docs.example.com/ · at Production · from guides" */
-function describeSitePlace(site: Site) {
-  const parts = [site.address || site.slug]
-  if (site.target) parts.push(`at ${site.target}`)
-  if (site.folder) parts.push(`from ${site.folder}`)
-  return parts.join(' · ')
+  await space.sites.load()
 }
 </script>
 
@@ -295,29 +282,14 @@ function describeSitePlace(site: Site) {
       @cancel="isSiteFormOpen = false"
     />
     <section v-else class="sheet">
-      <div v-if="!canPublish"><p class="quiet">Publishing isn’t set up on this server.</p></div>
-      <div v-else-if="sites.length === 0"><p class="quiet">No sites yet.</p></div>
+      <div v-if="canPublish === false"><p class="quiet">Publishing isn’t set up on this server.</p></div>
+      <div v-else-if="canPublish && sites.length === 0"><p class="quiet">No sites yet.</p></div>
       <ul v-else class="rows">
         <li v-for="site in sites" :key="site.id">
           <div class="row">
-            <span class="grow">
-              <a
-                v-if="site.build > 0 && site.address"
-                :href="site.address"
-                target="_blank"
-                rel="noopener"
-                class="address"
-              >
-                <strong>{{ site.settings.title }}</strong><ExternalLink class="icon tiny" />
-              </a>
-              <strong v-else>{{ site.settings.title }}</strong>
-              <span class="meta">{{ describeSitePlace(site) }}</span>
-              <span class="status" :class="{ busy: isBuilding(site), failed: site.status === 'failed' }" role="status">
-                <span v-if="isBuilding(site)" class="spinner" />{{ describeSiteStatus(site) }}
-              </span>
-            </span>
+            <SiteStatus :site="site" />
             <span v-if="space.isOwner.value" class="actions">
-              <button class="button" :disabled="isBuilding(site)" @click="buildSite(site)">
+              <button class="button" :disabled="isBuilding(site)" @click="space.sites.publish(site)">
                 {{ site.build > 0 ? 'Publish again' : 'Publish' }}
               </button>
               <button class="bare" @click="openSiteForm(site)">Edit</button>
@@ -337,35 +309,6 @@ function describeSitePlace(site: Site) {
 
 <style scoped>
 .team { text-decoration: underline; text-underline-offset: 3px; }
-.address { display: inline-flex; align-items: center; gap: 0.35rem; }
-.address:hover { color: var(--accent-text); }
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.15rem;
-  font-size: 12.5px;
-  color: var(--text-quiet);
-}
-
-.status.busy { color: var(--accent-text); }
-.status.failed { color: var(--danger); }
-
-.spinner {
-  flex: none;
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-top-color: currentColor;
-  border-radius: 50%;
-  animation: turn 0.8s linear infinite;
-}
-
-@keyframes turn {
-  to { rotate: 1turn; }
-}
-
 button:disabled { opacity: 0.45; pointer-events: none; }
 
 .log {

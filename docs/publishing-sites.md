@@ -19,7 +19,12 @@ By default, the site is hosted on your Kribble server at `/sites/<address>/`. Yo
 
 ## Update a site
 
-Changes to pages don't appear on the site automatically. To update it, click **Publish again**. Visitors see the previous version until the new one is ready.
+Changes to pages don't appear on the site automatically. If a page has changed since its site was last published, **Unpublished changes** is shown above the page. To update the site:
+
+1. Click **Unpublished changes**, or choose **Sites** in the menu of the space.
+2. Click **Publish again** next to the site.
+
+Visitors see the previous version until the new one is ready. If a space has several sites, each one is updated separately and only counts the changes in its own folder.
 
 ## Design
 

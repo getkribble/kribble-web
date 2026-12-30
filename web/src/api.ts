@@ -220,6 +220,10 @@ export interface Site {
   /** The number of the last successful build. 0 before the first one. */
   build: number
   builtAt: string | null
+  /** When the last successful build read the pages. */
+  pagesReadAt: string | null
+  /** The number of pages that changed since then. */
+  unpublishedChanges: number
 }
 
 export interface NewSite {

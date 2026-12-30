@@ -7,6 +7,7 @@ import { getErrorMessage, isConflict } from '../errors'
 import { createGitState } from '../git/git-state'
 import { getNewPages, isNewPage, loadNewPages } from '../page/unsaved-drafts'
 import { escapePath, getFolder, getPageAddress, getPageLocation, getRelativePath, joinPath, toFileName } from '../paths'
+import { createSitesState } from '../sites/sites'
 import { showTeam } from '../teams/teams-and-spaces'
 import { createOpenFolders } from './shown-pages'
 import { buildTree, getPathOfAddress } from './tree'
@@ -24,6 +25,7 @@ export function createSpaceState(slug: string) {
   const notes = shallowRef<NoteSummary[]>([])
   const files = shallowRef<string[]>([])
   const git = createGitState(slug, spaceApi)
+  const sites = createSitesState(spaceApi)
   const errorMessage = ref('')
 
   let lastLoad = Promise.resolve()
@@ -49,6 +51,8 @@ export function createSpaceState(slug: string) {
       await showTeam(newDetails.team) // after a link into another team
       const canConnectGit = newDetails.role === 'owner' && !newDetails.isPersonal && newDetails.parent === null
       if (canConnectGit) await git.loadAllowedAddresses()
+      // Nothing waits for the sites. After an error, the next change in the space loads them again.
+      if (canWrite.value && !newDetails.isPersonal) sites.load().catch(() => {})
     } catch (error) {
       // An open space stays open, because it may have unsaved changes. It loads again when the live
       // connection is back.
@@ -202,6 +206,7 @@ export function createSpaceState(slug: string) {
     errorMessage,
     load,
     git,
+    sites,
 
     notes,
     pages,

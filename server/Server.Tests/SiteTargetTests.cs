@@ -206,7 +206,8 @@ public sealed class SiteTargetTests : IDisposable
             Status: SiteStatus.Building,
             Log: "",
             Build: 0,
-            BuiltAt: null);
+            BuiltAt: null,
+            PagesReadAt: null);
     }
 
     /// <summary>Creates a finished build from texts by their paths, and returns its folder.</summary>

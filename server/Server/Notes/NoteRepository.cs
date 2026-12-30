@@ -270,12 +270,14 @@ public sealed class NoteRepository(Database database)
         return database.ExecuteAsync("update notes set deleted_at = null, path = @path where id = @id", new { id, path });
     }
 
-    /// <summary>Null when the note isn't in the trash.</summary>
+    /// <summary>
+    /// Null when the note isn't in the trash. Counts as an update, because a site may have been published without the note.
+    /// </summary>
     public Task<RestoredNote?> RestoreNoteAsync(Guid spaceId, Guid id)
     {
         const string sql =
             """
-            update notes set deleted_at = null
+            update notes set deleted_at = null, updated_at = now()
             where space_id = @spaceId and id = @id and deleted_at is not null
             returning path, version
             """;

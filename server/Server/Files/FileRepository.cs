@@ -100,12 +100,18 @@ public sealed class FileRepository(Database database)
         return addedRows > 0;
     }
 
+    /// <summary>With new contents, the pages that link to the file count as updated, because they look different.</summary>
     public Task AddOrReplaceFileAsync(Guid spaceId, StoredFile file, Guid? createdBy)
     {
         const string sql =
             """
-            insert into files (space_id, path, hash, size, created_by) values (@spaceId, @Path, @Hash, @Size, @createdBy)
-            on conflict (space_id, path) do update set hash = excluded.hash, size = excluded.size, created_at = now()
+            with old_file as (select hash from files where space_id = @spaceId and path = @Path),
+            new_file as (
+                insert into files (space_id, path, hash, size, created_by) values (@spaceId, @Path, @Hash, @Size, @createdBy)
+                on conflict (space_id, path) do update set hash = excluded.hash, size = excluded.size, created_at = now())
+            update notes set updated_at = now()
+            where space_id = @spaceId and deleted_at is null and links @> array[@Path]
+                and not exists (select from old_file where hash = @Hash)
             """;
 
         return database.ExecuteAsync(sql, new { spaceId, file.Path, file.Hash, file.Size, createdBy });

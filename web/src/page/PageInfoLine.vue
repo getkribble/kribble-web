@@ -4,6 +4,7 @@ import type { Version } from '../api'
 import { formatTimeAgo } from '../format'
 import BranchMenuButton from '../git/BranchMenuButton.vue'
 import { useSpace } from '../space/space'
+import { isBuilding } from '../sites/sites'
 import ReadingTime from './ReadingTime.vue'
 import { isNewPage } from './unsaved-drafts'
 
@@ -24,6 +25,11 @@ const authorName = computed(() => {
 const gitError = computed(() => space.git.findOpenBranch(props.path)?.branch.error)
 const hasConflict = computed(() => space.git.conflictingPaths.value.has(props.path))
 const isWaiting = computed(() => space.git.waitingPaths.value.has(props.path))
+
+const outdatedSites = computed(() => {
+  const page = space.notes.value.find((note) => note.path === props.path)
+  return page ? space.sites.findOutdatedSites(page) : []
+})
 
 async function loadLastVersion() {
   if (isNewPage(props.path)) return
@@ -57,10 +63,19 @@ space.listenToEvents({
         · <span class="problem" :title="gitError">not in git yet</span>
       </template>
     </BranchMenuButton>
+    <span v-if="outdatedSites.length > 0">
+      <button class="unpublished" aria-haspopup="dialog" @click="space.sites.isDialogOpen.value = true">
+        {{ outdatedSites.every(isBuilding) ? 'Publishing…' : 'Unpublished changes' }}
+      </button>
+    </span>
     <ReadingTime :text="text" />
   </p>
 </template>
 
 <style scoped>
-.problem { font: inherit; text-transform: inherit; color: var(--danger); }
+button { font: inherit; text-transform: inherit; }
+button:hover { color: var(--accent-text); }
+.unpublished { color: var(--accent-text); }
+.unpublished:hover { text-decoration: underline; text-underline-offset: 3px; }
+.problem { color: var(--danger); }
 </style>

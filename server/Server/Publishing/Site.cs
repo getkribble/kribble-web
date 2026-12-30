@@ -5,10 +5,17 @@ namespace Server.Publishing;
 /// Target is the name of the publish target, or <see cref="SiteTargets.ThisServer"/>.
 /// Generator is its name in the settings, or <see cref="SiteGenerators.Default"/>. Build is
 /// the number of the last finished build, or 0. Address is empty before the first build.
+/// PagesReadAt is when that build read the pages.
 /// </summary>
 public sealed record Site(
     Guid Id, Guid SpaceId, string Folder, string Slug, string Target, string Generator, string Address, SiteSettings Settings,
-    bool IsPublic, SiteStatus Status, string Log, int Build, DateTime? BuiltAt);
+    bool IsPublic, SiteStatus Status, string Log, int Build, DateTime? BuiltAt, DateTime? PagesReadAt)
+{
+    /// <summary>
+    /// The number of pages that were added, changed, moved or deleted after PagesReadAt. Only set in the list of sites.
+    /// </summary>
+    public int UnpublishedChanges { get; init; }
+}
 
 public enum SiteStatus
 {

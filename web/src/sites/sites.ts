@@ -1,22 +1,37 @@
-import { onScopeDispose, ref } from 'vue'
-import type { LandingCard, LandingPage, NavItem, Site, SiteSettings } from '../api'
-import { formatTimeAgo } from '../format'
-import type { SpaceState } from '../space/space'
+import { onScopeDispose, ref, shallowRef } from 'vue'
+import type { LandingCard, LandingPage, NavItem, NoteSummary, Site, SiteSettings, SpaceApi } from '../api'
+import { formatCount, formatTimeAgo } from '../format'
+import { isInFolder } from '../paths'
 import { showError, showMessage } from '../ui/messages'
 
 const POLL_INTERVAL_MS = 1000
 
-/** Polls while a site is being built, until the component is unmounted. */
-export function useSites(space: SpaceState) {
-  const sites = ref<Site[]>([])
-  const canPublish = ref(false)
+export function createSitesState(api: SpaceApi) {
+  const sites = shallowRef<Site[]>([])
+  /** False when publishing isn't set up on the server, and undefined until the sites are loaded. */
+  const canPublish = ref<boolean>()
   /** The publish targets besides this server. */
-  const targets = ref<string[]>([])
-  const generators = ref<string[]>([])
+  const targets = shallowRef<string[]>([])
+  const generators = shallowRef<string[]>([])
+  /** For SitesDialog.vue. */
+  const isDialogOpen = ref(false)
 
-  async function loadSites() {
-    if (!space.canWrite.value) return
-    const list = await space.api.getSites()
+  let pollTimer: ReturnType<typeof setTimeout> | undefined
+  let lastLoadNumber = 0
+  let isClosed = false
+  onScopeDispose(() => {
+    isClosed = true
+    clearTimeout(pollTimer)
+  })
+
+  /** Loads the sites, and repeats this while one is being built. */
+  async function load() {
+    clearTimeout(pollTimer)
+    const loadNumber = ++lastLoadNumber
+    const list = await api.getSites()
+    const isOutdated = loadNumber !== lastLoadNumber
+    if (isClosed || isOutdated) return
+
     for (const site of list.sites) {
       const wasBuilding = sites.value.some((other) => other.id === site.id && isBuilding(other))
       if (wasBuilding && !isBuilding(site)) reportBuild(site)
@@ -25,14 +40,23 @@ export function useSites(space: SpaceState) {
     canPublish.value = list.isAvailable
     targets.value = list.targets
     generators.value = list.generators
+
+    if (list.sites.some(isBuilding)) pollTimer = setTimeout(() => load().catch(showError), POLL_INTERVAL_MS)
   }
 
-  const pollTimer = setInterval(() => {
-    if (sites.value.some(isBuilding)) loadSites().catch(showError)
-  }, POLL_INTERVAL_MS)
-  onScopeDispose(() => clearInterval(pollTimer))
+  async function publish(site: Site) {
+    await api.buildSite(site.id)
+    await load()
+  }
 
-  return { sites, canPublish, targets, generators, loadSites }
+  /** The published sites that show an older version of a page, or don't have it yet. */
+  function findOutdatedSites(page: NoteSummary) {
+    return sites.value.filter(({ folder, pagesReadAt }) => {
+      return pagesReadAt !== null && isInFolder(page.path, folder) && Date.parse(page.updatedAt) > Date.parse(pagesReadAt)
+    })
+  }
+
+  return { sites, canPublish, targets, generators, isDialogOpen, load, publish, findOutdatedSites }
 }
 
 export function isBuilding(site: Site) {
@@ -57,7 +81,9 @@ export function describeSiteStatus(site: Site) {
   if (site.status === 'failed') {
     return hasEarlierBuild ? 'Build failed. The previous version is still online.' : 'Build failed.'
   }
-  return site.builtAt ? `Published ${formatTimeAgo(site.builtAt)}` : 'Not published yet'
+  if (!site.builtAt) return 'Not published yet'
+  const changes = site.unpublishedChanges > 0 ? formatCount(site.unpublishedChanges, 'unpublished change') : 'Up to date'
+  return `${changes} · Published ${formatTimeAgo(site.builtAt)}`
 }
 
 // ---- how a site looks ----

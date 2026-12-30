@@ -1,4 +1,4 @@
-import { Download, FilePlus, FolderPlus, Link, Settings, Trash2, Upload } from '@lucide/vue'
+import { Download, FilePlus, FolderPlus, Globe, Link, Settings, Trash2, Upload } from '@lucide/vue'
 import { createSpaceApi, type Space } from '../api'
 import { addFolder, addPage, importIntoFolder } from '../page/page-actions'
 import { router } from '../router'
@@ -31,16 +31,29 @@ export function getSpaceMenu(space: Space, openSpace: SpaceState | null, textIte
     await router.push(`/s/${slug}/`)
   }
 
+  function addToSpace(add: SpaceAction) {
+    return doInSpace((opened) => {
+      // Only known once the space is open.
+      if (!opened.canWriteTo(opened.topFolder.value)) throw new Error('This branch is read-only.')
+      return add(opened)
+    })
+  }
+
   const addItems = [
-    { label: 'New page', icon: FilePlus, action: () => doInSpace((opened) => addPage(opened, '')) },
-    { label: 'New folder', icon: FolderPlus, action: () => doInSpace((opened) => addFolder(opened, '')) },
-    { label: 'Import .md or .zip', icon: Upload, action: () => doInSpace((opened) => importIntoFolder(opened, '')) },
+    { label: 'New page', icon: FilePlus, action: () => addToSpace((opened) => addPage(opened, '')) },
+    { label: 'New folder', icon: FolderPlus, action: () => addToSpace((opened) => addFolder(opened, '')) },
+    { label: 'Import .md or .zip', icon: Upload, action: () => addToSpace((opened) => importIntoFolder(opened, '')) },
   ]
   const download = { label: 'Download as .zip', icon: Download, action: () => createSpaceApi(slug).downloadZip('') }
   const share = {
     label: 'Share with a link',
     icon: Link,
     action: () => openShareDialog({ space: slug, path: '', title: space.name, kind: 'space' }),
+  }
+  const sites = {
+    label: 'Sites',
+    icon: Globe,
+    action: () => doInSpace((opened) => (opened.sites.isDialogOpen.value = true)),
   }
   const trash = { label: 'Trash', icon: Trash2, action: () => router.push(`/s/${slug}/-/trash`) }
   const settings = {
@@ -51,7 +64,7 @@ export function getSpaceMenu(space: Space, openSpace: SpaceState | null, textIte
   return [
     { label: 'Add', items: canWrite ? addItems : [] },
     { label: 'Share and export', items: [...(canManagePages && !isBranch ? [share] : []), ...textItems, download] },
-    { label: 'Space', items: canManagePages ? [trash, settings] : [settings] },
+    { label: 'Space', items: canManagePages ? [...(isBranch || space.isPersonal ? [] : [sites]), trash, settings] : [settings] },
   ]
 }
 
@@ -60,6 +73,5 @@ export async function doWaitingAction(space: SpaceState) {
   const action = waitingAction
   waitingAction = null
   if (!action || !space.details.value) return
-  if (!space.canWriteTo(space.topFolder.value)) throw new Error('This branch is read-only.')
   await action(space)
 }

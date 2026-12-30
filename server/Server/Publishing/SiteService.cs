@@ -19,8 +19,11 @@ public sealed class SiteService(
     public async Task<List<Site>> GetSitesAsync(Caller caller, string spaceSlug)
     {
         var space = await spaceAccess.RequireRoleAsync(caller, spaceSlug, Role.Writer);
+        var sites = await siteRepository.GetSitesAsync(space.Id);
+        var changeCounts = await siteRepository.CountUnpublishedChangesAsync(space.Id);
+        var changesBySite = changeCounts.ToDictionary(count => count.SiteId, count => count.Changes);
 
-        return await siteRepository.GetSitesAsync(space.Id);
+        return sites.ConvertAll(site => site with { UnpublishedChanges = changesBySite.GetValueOrDefault(site.Id) });
     }
 
     public async Task<List<string>> GetTargetNamesAsync(Caller caller, string spaceSlug)

@@ -3,6 +3,8 @@ using Server.Shared;
 
 namespace Server.Publishing;
 
+public sealed record SiteChangeCount(Guid SiteId, int Changes);
+
 /// <summary>
 /// Sites, and the queue of those that wait for a build. Several servers can share the queue:
 /// taken_at is set while one of them builds a site.
@@ -11,7 +13,8 @@ public sealed class SiteRepository(Database database)
 {
     private const string Columns =
         """
-        id, space_id as SpaceId, folder, slug, target, generator, address, settings::text as Settings, is_public as IsPublic, status, log, build, built_at as BuiltAt
+        id, space_id as SpaceId, folder, slug, target, generator, address, settings::text as Settings, is_public as IsPublic, status, log, build, built_at as BuiltAt,
+        pages_read_at as PagesReadAt
         """;
 
     /// <summary>
@@ -22,14 +25,14 @@ public sealed class SiteRepository(Database database)
     /// <summary>A row of the database, with the settings as JSON and the status in lower case.</summary>
     private sealed record SiteRow(
         Guid Id, Guid SpaceId, string Folder, string Slug, string Target, string Generator, string Address, string Settings,
-        bool IsPublic, string Status, string Log, int Build, DateTime? BuiltAt)
+        bool IsPublic, string Status, string Log, int Build, DateTime? BuiltAt, DateTime? PagesReadAt)
     {
         public Site ToSite()
         {
             var settings = JsonSerializer.Deserialize<SiteSettings>(Settings, JsonSerializerOptions.Web)!;
             var status = Enum.Parse<SiteStatus>(Status, ignoreCase: true);
 
-            return new Site(Id, SpaceId, Folder, Slug, Target, Generator, Address, settings, IsPublic, status, Log, Build, BuiltAt);
+            return new Site(Id, SpaceId, Folder, Slug, Target, Generator, Address, settings, IsPublic, status, Log, Build, BuiltAt, PagesReadAt);
         }
     }
 
@@ -39,6 +42,26 @@ public sealed class SiteRepository(Database database)
         var rows = await database.QueryAsync<SiteRow>(sql, new { spaceId });
 
         return rows.ConvertAll(row => row.ToSite());
+    }
+
+    /// <summary>The sites of a space that have <see cref="Site.UnpublishedChanges"/>.</summary>
+    public Task<List<SiteChangeCount>> CountUnpublishedChangesAsync(Guid spaceId)
+    {
+        // A page that isn't in the folder now counts if it was there when the site was published.
+        const string sql =
+            """
+            select s.id as SiteId, count(*)::int as Changes
+            from sites s join notes n
+                on n.space_id = s.space_id and (n.updated_at > s.pages_read_at or n.deleted_at > s.pages_read_at)
+            where s.space_id = @spaceId and (
+                (n.deleted_at is null and (s.folder = '' or starts_with(n.path, s.folder || '/')))
+                or (select s.folder = '' or starts_with(v.path, s.folder || '/')
+                    from note_versions v where v.note_id = n.id and v.created_at <= s.pages_read_at
+                    order by v.version desc limit 1))
+            group by s.id
+            """;
+
+        return database.QueryAsync<SiteChangeCount>(sql, new { spaceId });
     }
 
     public async Task<Site?> FindSiteAsync(Guid spaceId, Guid id)
@@ -139,7 +162,7 @@ public sealed class SiteRepository(Database database)
     {
         const string sql =
             """
-            update sites set build = @build, address = @address, built_at = now(), taken_at = null, log = @log,
+            update sites set build = @build, address = @address, built_at = now(), pages_read_at = taken_at, taken_at = null, log = @log,
                 status = case when status = 'building' then 'ready' else status end
             where id = @id
             """;

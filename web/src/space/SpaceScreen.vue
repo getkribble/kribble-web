@@ -6,6 +6,7 @@ import { isPlainShortcut } from '../browser'
 import AppLayout, { type Crumb } from '../layout/AppLayout.vue'
 import { addPage } from '../page/page-actions'
 import { getFolder } from '../paths'
+import SitesDialog from '../sites/SitesDialog.vue'
 import { shownPagesKey } from './shown-pages'
 import { createSpaceState, spaceKey } from './space'
 import { doWaitingAction } from './space-menu'
@@ -74,6 +75,7 @@ function getSpaceCrumbs(): Crumb[] {
   <AppLayout v-else-if="!route.meta.isFullWindow" :crumbs="crumbs">
     <RouterView v-if="space.details.value" />
   </AppLayout>
+  <SitesDialog />
 </template>
 
 <style scoped>

@@ -819,6 +819,48 @@ test('publishing a site', async ({ page, space, browser }) => {
   await visitorContext.close()
 })
 
+test('publishing again from a page', async ({ page, space }) => {
+  await saveNote(page, space, 'home.md', '# Home')
+  await saveNote(page, space, 'guides/a.md', '# A')
+  for (const [folder, title] of [['', 'All docs'], ['guides', 'Only guides']]) {
+    const site = { slug: `${space}-${folder || 'all'}`, folder, target: '', isPublic: false, settings: { title } }
+    expect((await page.request.post(`/api/spaces/${space}/sites`, { data: site })).ok()).toBe(true)
+  }
+  const dialog = page.getByRole('dialog', { name: 'Sites' })
+  const unpublishedChanges = page.locator('.facts').getByRole('button', { name: 'Unpublished changes' })
+  function getSite(title: string) {
+    return dialog.getByRole('listitem').filter({ hasText: title })
+  }
+
+  await page.goto(`/s/${space}/home`)
+  await page.locator('.space', { hasText: space }).click({ button: 'right' })
+  await chooseInMenu(page, 'Sites')
+  await expect(dialog.getByText('Up to date')).toHaveCount(2, { timeout: 45_000 })
+  await expect(dialog.getByRole('button', { name: /Publish/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  await saveNote(page, space, 'home.md', '# Home\n\nNew text', 1)
+  await expect(unpublishedChanges).toBeVisible()
+  await page.locator('.tree').getByText('guides').click()
+  await page.locator('.tree').getByText('A', { exact: true }).click()
+  await expect(page.locator('.page h1')).toHaveText('A')
+  await expect(unpublishedChanges).toHaveCount(0)
+
+  await saveNote(page, space, 'guides/a.md', '# A\n\nNew text', 1)
+  await unpublishedChanges.click()
+  await expect(getSite('All docs')).toContainText('2 unpublished changes')
+  await expect(getSite('Only guides')).toContainText('1 unpublished change ')
+  await getSite('Only guides').getByRole('button', { name: 'Publish again' }).click()
+  await expect(getSite('Only guides')).toContainText('Up to date', { timeout: 45_000 })
+  await expect(getSite('All docs')).toContainText('2 unpublished changes')
+  await getSite('All docs').getByRole('button', { name: 'Publish again' }).click()
+  await expect(getSite('All docs')).toContainText('Up to date', { timeout: 45_000 })
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(page.locator('.page')).toContainText('New text')
+  await expect(unpublishedChanges).toHaveCount(0)
+})
+
 test('a site with a landing page', async ({ page, space }) => {
   await saveNote(page, space, 'Quests/index.md', '# Side quests')
   await saveNote(page, space, 'Quests/start.md', lines('# First steps', '', ':::tabs', '### A', 'one', '### B', 'two', ':::'))
