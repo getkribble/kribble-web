@@ -66,7 +66,10 @@ If your groups list the full DN of their members (`groupOfNames`), leave out `Me
 
 ## Accounts and permissions
 
-**First sign-in.** Kribble creates an account automatically, no invitation is needed. If an account with the same email address already exists, it is linked to the directory, and its password, sessions and access tokens become invalid. Administrator accounts are never linked automatically.
+**First sign-in.** Kribble creates an account automatically, no invitation is needed. If an account with the same email address already exists, it is linked to the directory, and its password, sessions and access tokens become invalid. Administrators keep them, so that they can also sign in with their Kribble password.
+
+> [!WARNING]
+> Accounts are matched by email address. Make sure that users can't change their own email address in the directory. Otherwise, someone could enter the address of an administrator and take over the account.
 
 **Group changes.** Teams and roles are updated at the next sign-in, or within an hour. Permissions that were assigned in Kribble aren't changed. Users who aren't in any of the configured groups can sign in, but have no access until someone adds them to a team.
 

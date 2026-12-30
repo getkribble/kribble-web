@@ -321,12 +321,40 @@ public sealed class LdapTests : IClassFixture<LdapTestApp>
 
         // An email address from the directory must not give access to another person's account.
         await app.AddPerson("hugo", "Hugo");
-        foreach (var email in new[] { app.Admin.Email, "gabi@example.org" })
-        {
-            await app.SetEmail("hugo", email);
-            var signIn = new { email = "hugo", TestApp.Password };
-            Assert.Equal(401, await app.CreateVisitor().GetStatus(HttpMethod.Post, "/api/session", signIn));
-        }
+        await app.SetEmail("hugo", "gabi@example.org");
+        var signIn = new { email = "hugo", TestApp.Password };
+        Assert.Equal(401, await app.CreateVisitor().GetStatus(HttpMethod.Post, "/api/session", signIn));
+    }
+
+    [Fact]
+    public async Task Administrators_sign_in_with_the_directory_and_keep_their_password()
+    {
+        const string ownPassword = "a password of their own";
+        var admin = await AddAccount("karl@example.org", ownPassword);
+        await app.Admin.Post("/api/administrators", new { email = "karl@example.org" });
+        await app.AddPerson("karl", "Karl");
+
+        var account = await GetAccount(await app.SignIn("karl"));
+        Assert.Equal((await GetAccount(admin)).GetText("userId"), account.GetText("userId"));
+        Assert.True(account.GetProperty("isAdmin").GetBoolean());
+        await app.CreateVisitor().Post("/api/session", new { email = "karl@example.org", password = ownPassword });
+
+        // The address is given to someone else after the administrator has left.
+        await app.DeletePerson("karl");
+        await app.SyncAccounts();
+        Assert.Equal(401, await admin.GetStatus(HttpMethod.Get, "/api/spaces"));
+        await app.AddPerson("karl", "Another Karl");
+        var successor = await GetAccount(await app.SignIn("karl"));
+        Assert.False(successor.GetProperty("isAdmin").GetBoolean());
+    }
+
+    private async Task<TestUser> AddAccount(string email, string password)
+    {
+        var response = await app.Admin.Post($"/api/teams/{TestApp.Team}/invites", new { isOwner = false });
+        var user = app.CreateVisitor();
+        await user.Post("/api/accounts", new { name = email, email, password, invite = response.GetText("invite") });
+
+        return user;
     }
 
     [Fact]

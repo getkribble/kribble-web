@@ -143,20 +143,24 @@ public sealed class LdapAccountService(
         var userWithEmail = await accountRepository.FindUserByEmailAsync(person.Email);
         if (userWithEmail is not null)
         {
-            // An email address from a directory must not give access to the account of an administrator or another
-            // directory user. Disabled accounts are allowed, because a returning person can have a new id.
-            var canHaveAccount = !userWithEmail.IsAdmin && (userWithEmail.Directory is null || userWithEmail.IsDisabled);
+            // An email address must not give access to the account of another directory user. Disabled accounts
+            // are allowed, because a returning person can have a new id.
+            var canHaveAccount = userWithEmail.Directory is null || userWithEmail.IsDisabled;
             if (!canHaveAccount)
             {
                 logger.LogWarning(
-                    "Someone from the directory {Directory} can't sign in, because the account {Email} belongs to an administrator or to someone else from a directory",
+                    "Someone from the directory {Directory} can't sign in, because the account {Email} belongs to someone else from a directory",
                     directory, person.Email);
 
                 return null;
             }
 
-            // Whoever used the account before may be someone else, who only knew the address.
-            await accountRepository.RemoveCredentialsAsync(userWithEmail.Id, person.Name);
+            // Whoever used the account before may be someone else, who only knew the address. Administrators
+            // were chosen, and need their password when the directory can't be reached.
+            if (!userWithEmail.IsAdmin || userWithEmail.IsDisabled)
+            {
+                await accountRepository.RemoveCredentialsAsync(userWithEmail.Id, person.Name);
+            }
 
             return userWithEmail.Id;
         }
