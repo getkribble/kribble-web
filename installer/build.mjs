@@ -6,6 +6,7 @@ const PLATFORM = ['--os=linux', '--cpu=x64', '--libc=glibc']
 /** Where install.sh puts the program. */
 const PROGRAM_FOLDER = '/opt/kribble'
 const DATA_FOLDER = '/var/lib/kribble'
+const MAX_ARCHIVE_SIZE = 1024 ** 3
 
 const installer = import.meta.dirname
 const root = join(installer, '..')
@@ -39,7 +40,9 @@ function packArchive() {
   const paths = readdirSync(release, { recursive: true }).map((path) => `${releaseName}/${path.replaceAll('\\', '/')}`)
   const neededPaths = [releaseName, ...paths.sort()].filter((path) => !path.includes('/node_modules/.bin'))
   writeFileSync(listFile, ['#mtree', '/set uid=0 gid=0 uname=root gname=root', ...neededPaths.map(describeFile), ''].join('\n'))
-  execFileSync(tar, ['-czf', `${releaseName}.tar.gz`, '@files.mtree'], { cwd: folder, stdio: 'inherit' })
+  // The tar of Windows can mistake a file for the archive and leave it out, but not when it writes to a pipe.
+  const archive = execFileSync(tar, ['-czf', '-', '@files.mtree'], { cwd: folder, maxBuffer: MAX_ARCHIVE_SIZE })
+  writeFileSync(join(folder, `${releaseName}.tar.gz`), archive)
   rmSync(listFile)
 }
 
