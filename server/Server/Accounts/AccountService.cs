@@ -186,6 +186,64 @@ public sealed class AccountService(
         await transaction.CommitAsync();
     }
 
+    public Task<List<Administrator>> GetAdministratorsAsync(Caller caller)
+    {
+        caller.RequireAdmin();
+
+        return accountRepository.GetAdministratorsAsync();
+    }
+
+    public async Task AddAdministratorAsync(Caller caller, string email)
+    {
+        caller.RequireAdmin();
+        var user = await AddAdministratorAsync(email);
+        auditLog.Write(caller, $"made {user.Email} an administrator");
+    }
+
+    /// <summary>Checks no rights: only for the command line of the server.</summary>
+    public async Task<User> AddAdministratorAsync(string email)
+    {
+        var user = await accountRepository.FindUserByEmailAsync(email.Trim());
+        if (user is null)
+        {
+            throw new NotFoundException("There is no account with this email address.");
+        }
+
+        if (user.IsDisabled)
+        {
+            throw new ConflictException("This account is disabled, because its owner was removed from the directory.");
+        }
+
+        await accountRepository.SetAdministratorAsync(user.Id, isAdmin: true);
+
+        return user;
+    }
+
+    public async Task DeleteAdministratorAsync(Caller caller, Guid userId)
+    {
+        caller.RequireAdmin();
+
+        await using var transaction = await database.BeginTransactionAsync();
+
+        // Otherwise two administrators could remove each other at the same time.
+        await accountRepository.LockUsersAsync();
+        var administrators = await accountRepository.GetAdministratorsAsync();
+        var administrator = administrators.Find(item => item.UserId == userId);
+        if (administrator is null)
+        {
+            throw new NotFoundException("This user isn't an administrator.");
+        }
+
+        if (administrators.Count == 1)
+        {
+            throw new ConflictException("This is the only administrator. Add another one first.");
+        }
+
+        await accountRepository.SetAdministratorAsync(userId, isAdmin: false);
+        await transaction.CommitAsync();
+        auditLog.Write(caller, $"removed the administrator role of {administrator.Email}");
+    }
+
     /// <summary>Creates an invite for one person. The calling method has to check the rights.</summary>
     public Task<string> AddTeamInviteAsync(Caller caller, Guid teamId, bool isOwner)
     {

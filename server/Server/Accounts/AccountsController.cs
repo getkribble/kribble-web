@@ -15,6 +15,8 @@ public sealed record SignInRequest(string Email, string Password);
 
 public sealed record ChangePasswordRequest(string Current, string Next);
 
+public sealed record AddAdministratorRequest(string Email);
+
 [Route("api")]
 public sealed class AccountsController(
     AccountService accountService, PictureService pictureService, LdapDirectories ldapDirectories,
@@ -85,6 +87,30 @@ public sealed class AccountsController(
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
     {
         await accountService.ChangePasswordAsync(Caller, request.Current, request.Next);
+
+        return NoContent();
+    }
+
+    [HttpGet("administrators")]
+    public async Task<IActionResult> GetAdministrators()
+    {
+        var administrators = await accountService.GetAdministratorsAsync(Caller);
+
+        return Ok(administrators);
+    }
+
+    [HttpPost("administrators")]
+    public async Task<IActionResult> AddAdministrator(AddAdministratorRequest request)
+    {
+        await accountService.AddAdministratorAsync(Caller, request.Email);
+
+        return NoContent();
+    }
+
+    [HttpDelete("administrators/{userId:guid}")]
+    public async Task<IActionResult> DeleteAdministrator(Guid userId)
+    {
+        await accountService.DeleteAdministratorAsync(Caller, userId);
 
         return NoContent();
     }

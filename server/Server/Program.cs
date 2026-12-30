@@ -189,7 +189,17 @@ if (args.Length == 2 && args[0] == "set-password")
     return;
 }
 
-// Not for the command above, which may run without the settings of the server.
+// "Server add-administrator <email>" helps when no administrator can sign in any more.
+if (args.Length == 2 && args[0] == "add-administrator")
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var accountService = scope.ServiceProvider.GetRequiredService<AccountService>();
+    var user = await accountService.AddAdministratorAsync(email: args[1]);
+    Console.WriteLine($"{user.Email} is an administrator now.");
+    return;
+}
+
+// Not for the commands above, which may run without the settings of the server.
 await app.Services.GetRequiredService<SearchIndex>().UpdateAsync();
 
 // ---- request pipeline ----

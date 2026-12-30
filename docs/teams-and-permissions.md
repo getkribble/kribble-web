@@ -30,7 +30,7 @@ A team can have its own picture, which is shown in the top left corner instead o
 | **Team member** | Has the access that each space grants to the team. Can create spaces |
 | **Team owner** | Manages the team's name, picture, members, [Word templates](word-export.md) and all spaces that are visible to the team |
 | **Space guest** | Has access to a single space, with the role that was assigned there. With the *manage* role, a guest can also add people to the space |
-| **Administrator** | Creates teams and manages the members of every team, in **Organisation settings → Teams** in the profile menu. The role gives no additional access to pages |
+| **Administrator** | Creates teams and manages the members of every team, in **Organisation settings → Teams** in the profile menu. The role gives no additional access to pages. A server can have [several administrators](#manage-administrators) |
 
 ## Set up teams
 
@@ -39,6 +39,12 @@ A team can have its own picture, which is shown in the top left corner instead o
 3. **Create spaces.** Click **+** next to *Spaces*. By default, all team members can read and edit a new space.
 
 To share pages with the whole company, create a team that everyone is a member of.
+
+## Manage administrators
+
+The first account on a server is an administrator. To add more, open the profile menu and go to **Organisation settings → Administrators**. The person needs an account.
+
+Administrators can remove each other, but one always has to remain. If no administrator can sign in anymore, [add one on the server](installation.md#maintenance).
 
 ## Manage access to a space
 

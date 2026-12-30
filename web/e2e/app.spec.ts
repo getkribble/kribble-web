@@ -976,6 +976,29 @@ async function createPhoto(page: Page) {
   return { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(content, 'base64') }
 }
 
+test('an administrator adds and removes another one', async ({ page, browser, space }) => {
+  const answer = await page.request.post('/api/teams/team/invites', { data: { isOwner: false } })
+  const { invite } = (await answer.json()) as { invite: string }
+  const email = `${space}@example.com`
+  const visitor = await browser.newContext()
+  const account = { name: `Ada ${space}`, email, password: 'long enough for a test', invite }
+  expect((await visitor.request.post('/api/accounts', { data: account })).ok()).toBe(true)
+  await visitor.close()
+
+  await page.goto('/organisation#administrators')
+  await expect(page.locator('.rows .row')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Add administrator' }).click()
+  await page.getByLabel('Email address').fill(email)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+
+  const row = page.locator('.rows .row', { hasText: email })
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: 'Remove' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
+  await expect(row).toHaveCount(0)
+})
+
 test('pictures of a person and of the organisation', async ({ page, space }) => {
   await page.goto('/account')
   await page.getByLabel('Picture').setInputFiles(await createPhoto(page))
@@ -1675,7 +1698,7 @@ test('on a phone, everything in the settings has room', async ({ page, space, br
   }
 
   const accountSections = ['account', 'tokens'].map((id) => `/account#${id}`)
-  const organisationSections = ['general', 'teams'].map((id) => `/organisation#${id}`)
+  const organisationSections = ['general', 'teams', 'administrators'].map((id) => `/organisation#${id}`)
   const teamSections = ['people', 'templates', 'general'].map((id) => `/teams/team#${id}`)
   const spaceSections = ['general', 'people', 'sites'].map((id) => `/s/${space}/-/settings#${id}`)
   for (const address of [...accountSections, ...organisationSections, ...teamSections, ...spaceSections]) {

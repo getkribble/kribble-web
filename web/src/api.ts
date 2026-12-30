@@ -34,6 +34,12 @@ export interface Team {
   isOwner: boolean
 }
 
+export interface Administrator {
+  userId: string
+  name: string
+  email: string
+}
+
 export interface TeamMember {
   userId: string
   name: string
@@ -396,6 +402,15 @@ export const api = {
   },
   deletePicture(owner: PictureOwner) {
     return requestWithoutResult('DELETE', `/${owner}/picture`)
+  },
+  getAdministrators() {
+    return requestJson<Administrator[]>('GET', '/administrators')
+  },
+  addAdministrator(email: string) {
+    return requestWithoutResult('POST', '/administrators', { email })
+  },
+  deleteAdministrator(userId: string) {
+    return requestWithoutResult('DELETE', `/administrators/${userId}`)
   },
   renameOrganisation(name: string) {
     return requestWithoutResult('PUT', '/organisation', { name })

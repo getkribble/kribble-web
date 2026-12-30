@@ -104,6 +104,32 @@ public sealed class AccountTests : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task Administrators_add_and_remove_each_other_but_one_always_stays()
+    {
+        var user = await app.AddUser();
+        Assert.Equal(403, await user.GetStatus(HttpMethod.Get, "/api/administrators"));
+        Assert.Equal(403, await user.GetStatus(HttpMethod.Post, "/api/administrators", new { user.Email }));
+        Assert.Equal(404, await app.Admin.GetStatus(HttpMethod.Post, "/api/administrators", new { email = "nobody@example.com" }));
+
+        var first = (await app.Admin.Get("/api/administrators")).EnumerateArray().Single();
+        var firstAddress = $"/api/administrators/{first.GetText("userId")}";
+        Assert.Equal(409, await app.Admin.GetStatus(HttpMethod.Delete, firstAddress));
+
+        await app.Admin.Post("/api/administrators", new { user.Email });
+        var administrators = await user.Get("/api/administrators");
+        Assert.Equal(2, administrators.GetArrayLength());
+
+        // An access token never has the role.
+        var token = await user.Post("/api/tokens", new { name = "script", canWrite = true });
+        var script = app.CreateTokenUser(token.GetText("token"));
+        Assert.Equal(403, await script.GetStatus(HttpMethod.Post, "/api/administrators", new { user.Email }));
+
+        var me = await user.Get("/api/me");
+        await app.Admin.Delete($"/api/administrators/{me.GetProperty("user").GetText("userId")}");
+        Assert.Equal(403, await user.GetStatus(HttpMethod.Get, "/api/administrators"));
+    }
+
+    [Fact]
     public async Task People_sign_in_and_out()
     {
         var user = await app.AddUser();

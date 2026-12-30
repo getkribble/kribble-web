@@ -309,6 +309,7 @@ Kribble works without internet access. Depending on the features you use, your f
 | Show the log | `sudo journalctl -u kribble` |
 | Show the audit log for accounts, permissions and sites | `sudo journalctl -u kribble \| grep -A1 AuditLog` |
 | Reset a password | `cd /opt/kribble/server && sudo -u kribble dotnet Server.dll set-password ann@example.com` |
+| Make an account an administrator | `cd /opt/kribble/server && sudo -u kribble dotnet Server.dll add-administrator ann@example.com` |
 
 For updates, backups and moving to a different server, see [Updates and backups](https://github.com/getkribble/kribble-web/blob/main/docs/updates-and-backups.md).
 

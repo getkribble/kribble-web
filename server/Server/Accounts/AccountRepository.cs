@@ -7,6 +7,8 @@ namespace Server.Accounts;
 /// <summary>PasswordHash is null for users who sign in with a directory.</summary>
 public sealed record User(Guid Id, string Email, string Name, string? PasswordHash, bool IsAdmin, bool IsDisabled = false, string? Directory = null);
 
+public sealed record Administrator(Guid UserId, string Name, string Email);
+
 /// <summary>
 /// A user from an LDAP directory. Login is the name used at the last sign-in, and
 /// DirectoryId is the entry's id in the directory.
@@ -68,6 +70,25 @@ public sealed class AccountRepository(Database database)
         return database.ExecuteAsync(sql, new { userId, passwordHash });
     }
 
+    // ---- administrators ----
+
+    public Task<List<Administrator>> GetAdministratorsAsync()
+    {
+        const string sql =
+            """
+            select id as UserId, name, email from users
+            where is_admin and disabled_at is null
+            order by lower(name)
+            """;
+
+        return database.QueryAsync<Administrator>(sql);
+    }
+
+    public Task SetAdministratorAsync(Guid userId, bool isAdmin)
+    {
+        return database.ExecuteAsync("update users set is_admin = @isAdmin where id = @userId", new { userId, isAdmin });
+    }
+
     // ---- LDAP directories ----
 
     public Task<List<DirectoryUser>> GetDirectoryUsersAsync(string directory)
@@ -97,13 +118,13 @@ public sealed class AccountRepository(Database database)
     }
 
     /// <summary>
-    /// Removes everything that gives access to an account, so that only the directory still does.
+    /// Removes everything that gives access to an account, and its administrator role, so that only the directory gives access.
     /// </summary>
     public Task RemoveCredentialsAsync(Guid userId, string name)
     {
         const string sql =
             """
-            update users set password_hash = null, name = @name where id = @userId;
+            update users set password_hash = null, name = @name, is_admin = false where id = @userId;
             delete from sessions where user_id = @userId;
             delete from tokens where user_id = @userId;
             delete from invites where created_by = @userId
