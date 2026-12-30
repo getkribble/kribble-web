@@ -3,7 +3,7 @@ import { createSpaceApi, type Space } from '../api'
 import { addFolder, addPage, importIntoFolder } from '../page/page-actions'
 import { router } from '../router'
 import { openShareDialog } from '../sharing/open-share-dialog'
-import type { MenuItem } from '../ui/open-menu'
+import type { MenuGroup, MenuItem } from '../ui/open-menu'
 import type { SpaceState } from './space'
 
 type SpaceAction = (space: SpaceState) => unknown
@@ -11,8 +11,11 @@ type SpaceAction = (space: SpaceState) => unknown
 /** The chosen action for a space that wasn't open. It runs once the space has loaded. */
 let waitingAction: SpaceAction | null = null
 
-/** `openSpace` is null on the home page. */
-export function getSpaceMenu(space: Space, openSpace: SpaceState | null): MenuItem[][] {
+/**
+ * `openSpace` is null on the home page.
+ * @param textItems for the text of the space's own page
+ */
+export function getSpaceMenu(space: Space, openSpace: SpaceState | null, textItems: MenuItem[] = []): MenuGroup[] {
   const { slug } = space
   const canManagePages = space.role === 'writer' || space.role === 'owner'
   // Pages on a read-only git branch can't be changed. That is only known of the open space.
@@ -31,12 +34,8 @@ export function getSpaceMenu(space: Space, openSpace: SpaceState | null): MenuIt
   const addItems = [
     { label: 'New page', icon: FilePlus, action: () => doInSpace((opened) => addPage(opened, '')) },
     { label: 'New folder', icon: FolderPlus, action: () => doInSpace((opened) => addFolder(opened, '')) },
+    { label: 'Import .md or .zip', icon: Upload, action: () => doInSpace((opened) => importIntoFolder(opened, '')) },
   ]
-  const importItem = {
-    label: 'Import .md or .zip',
-    icon: Upload,
-    action: () => doInSpace((opened) => importIntoFolder(opened, '')),
-  }
   const download = { label: 'Download as .zip', icon: Download, action: () => createSpaceApi(slug).downloadZip('') }
   const share = {
     label: 'Share with a link',
@@ -50,10 +49,9 @@ export function getSpaceMenu(space: Space, openSpace: SpaceState | null): MenuIt
     action: () => router.push(`/s/${slug}/-/settings`),
   }
   return [
-    canWrite ? addItems : [],
-    canWrite ? [importItem, download] : [download],
-    canManagePages && !isBranch ? [share] : [],
-    canManagePages ? [trash, settings] : [settings],
+    { label: 'Add', items: canWrite ? addItems : [] },
+    { label: 'Share and export', items: [...(canManagePages && !isBranch ? [share] : []), ...textItems, download] },
+    { label: 'Space', items: canManagePages ? [trash, settings] : [settings] },
   ]
 }
 

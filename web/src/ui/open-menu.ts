@@ -10,6 +10,12 @@ export interface MenuItem {
   isChosen?: boolean
 }
 
+export interface MenuGroup {
+  /** Shown above the items. */
+  label?: string
+  items: MenuItem[]
+}
+
 interface MenuHeader {
   title: string
   text: string
@@ -24,8 +30,7 @@ interface MenuPosition {
 }
 
 interface MenuRequest {
-  /** Groups are separated by a line. */
-  groups: MenuItem[][]
+  groups: MenuGroup[]
   header?: MenuHeader
   position: MenuPosition
   /** The clicked element. */
@@ -37,11 +42,11 @@ const DISTANCE_TO_BUTTON = 4
 export const menuRequest = shallowRef<MenuRequest | null>(null)
 
 /** Groups without items are left out. */
-export function openMenu(event: MouseEvent, groups: MenuItem[][], header?: MenuHeader) {
+export function openMenu(event: MouseEvent, groups: MenuGroup[], header?: MenuHeader) {
   const isAtPointer = event.type === 'contextmenu'
   const button = (event.currentTarget as HTMLElement).getBoundingClientRect()
   requestMenu(event, {
-    groups: groups.filter((group) => group.length > 0),
+    groups: groups.filter((group) => group.items.length > 0),
     header,
     position: isAtPointer
       ? { x: event.clientX, y: event.clientY, corner: 'left' }
@@ -51,14 +56,14 @@ export function openMenu(event: MouseEvent, groups: MenuItem[][], header?: MenuH
 
 /** Opens a list of choices, as wide as its button. */
 export function openChoices(event: MouseEvent, choices: MenuItem[]) {
-  openWideMenu(event, [choices])
+  openWideMenu(event, [{ items: choices }])
 }
 
 /** Opens a menu that is at least as wide as its button. Groups without items are left out. */
-export function openWideMenu(event: MouseEvent, groups: MenuItem[][]) {
+export function openWideMenu(event: MouseEvent, groups: MenuGroup[]) {
   const button = (event.currentTarget as HTMLElement).getBoundingClientRect()
   requestMenu(event, {
-    groups: groups.filter((group) => group.length > 0),
+    groups: groups.filter((group) => group.items.length > 0),
     position: { x: button.left, y: button.bottom + DISTANCE_TO_BUTTON, corner: 'left', minWidth: button.width },
   })
 }

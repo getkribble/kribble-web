@@ -108,7 +108,7 @@ public sealed class GitConnectionService(
 
     // ---- connections ----
 
-    /// <summary>Connects a folder that has no pages yet. The first fetch fills it.</summary>
+    /// <summary>Connects a folder. The first fetch fills it, and restores pages from the trash that are also in git.</summary>
     public async Task ConnectAsync(Caller caller, string slug, ConnectRequest request)
     {
         caller.RequirePerson();
@@ -124,19 +124,15 @@ public sealed class GitConnectionService(
         var cleanAddress = gitHosts.CheckAddress(request.Address, space.Team);
         var commitMessage = CommitMessageTemplate.Check(request.CommitMessage);
         await CheckFolderIsNotConnectedAsync(space, cleanFolder);
-        var titlePage = await FindTitlePageAsync(space, cleanFolder);
         var mainBranch = await ChooseMainBranchAsync(cleanAddress, space.Team, request.Branch.Trim());
+        await CheckRepositoryFolderAsync(cleanAddress, space.Team, mainBranch, cleanRepositoryFolder);
 
         var connection = new GitConnection(
             Guid.CreateVersion7(), space.Id, space.Team, cleanFolder, cleanAddress, cleanRepositoryFolder, mainBranch, request.IsMainReadOnly,
             commitMessage, WebhookReceivedAt: null);
         await using var transaction = await database.BeginTransactionAsync();
-        if (titlePage is not null)
-        {
-            await noteRepository.MoveToTrashAsync([titlePage.Id], caller.UserId);
-            await noteChangePublisher.PublishAsync(new NoteChangedEvent(space.Id, titlePage.Path, DeletedVersion, caller.UserId));
-        }
-
+        await noteRepository.LockSpaceForMoveAsync(space.Id);
+        await ClearFolderAsync(caller, space, cleanFolder, request.IsReplacingPages);
         await gitConnectionRepository.AddConnectionAsync(connection);
         await gitConnectionRepository.AddBranchAsync(Guid.CreateVersion7(), connection.Id, mainBranch, space.Id);
         await transaction.CommitAsync();
@@ -167,28 +163,32 @@ public sealed class GitConnectionService(
         }
     }
 
-    /// <summary>
-    /// The page that a new folder starts with, which has only a title. Null when the folder has
-    /// no pages. Throws when it has any other page.
-    /// </summary>
-    private async Task<Note?> FindTitlePageAsync(Space space, string folder)
+    /// <summary>Moves the pages of a folder to the trash. Without permission, only the title page of a new folder.</summary>
+    private async Task ClearFolderAsync(Caller caller, Space space, string folder, bool canDeletePages)
     {
-        var pathPrefix = folder == "" ? "" : folder + "/";
-        var folderPagePath = pathPrefix + "index.md";
-        var notes = await noteRepository.GetNotesAsync(space.Id);
-        var notesInFolder = notes.Where(note => note.Path.StartsWith(pathPrefix, StringComparison.Ordinal)).ToList();
-        if (notesInFolder.Count == 0)
+        if (!canDeletePages)
         {
-            return null;
+            await CheckHasOnlyTitlePageAsync(space, folder);
         }
 
-        var hasOtherPages = notesInFolder.Exists(note => note.Path != folderPagePath || !note.HasOnlyTitle);
+        var notes = await noteRepository.GetNotesInFolderAsync(space.Id, folder);
+        await noteRepository.MoveToTrashAsync(notes.Select(note => note.Id).ToArray(), caller.UserId);
+        foreach (var note in notes)
+        {
+            await noteChangePublisher.PublishAsync(new NoteChangedEvent(space.Id, note.Path, DeletedVersion, caller.UserId));
+        }
+    }
+
+    private async Task CheckHasOnlyTitlePageAsync(Space space, string folder)
+    {
+        var pathPrefix = folder == "" ? "" : folder + "/";
+        var notes = await noteRepository.GetNotesAsync(space.Id);
+        var hasOtherPages = notes.Exists(note =>
+            note.Path.StartsWith(pathPrefix, StringComparison.Ordinal) && (note.Path != pathPrefix + "index.md" || !note.HasOnlyTitle));
         if (hasOtherPages)
         {
             throw new ConflictException("This folder already has pages. Connect an empty folder, then move the pages into it.");
         }
-
-        return await noteRepository.FindNoteAsync(space.Id, folderPagePath);
     }
 
     private static bool IsSameOrInside(string folder, string outerFolder)
@@ -212,6 +212,30 @@ public sealed class GitConnectionService(
 
             return branchNames.Contains(branch) ? branch : throw new InvalidRequestException(
                 $"The repository has no branch {branch}. Leave the branch blank for the default one.");
+        }
+        catch (GitException exception)
+        {
+            throw new InvalidRequestException("The git host refused: " + exception.Message);
+        }
+    }
+
+    /// <summary>Without the folder, the first fetch would fail after the pages were replaced.</summary>
+    private async Task CheckRepositoryFolderAsync(string address, string team, string branch, string folder)
+    {
+        await using var repositoryLock = await gitConnectionRepository.TryLockRepositoryAsync(address);
+        if (repositoryLock is null)
+        {
+            throw new ConflictException("This repository is being synced for another folder. Try again in a moment.");
+        }
+
+        try
+        {
+            var clone = await gitHosts.OpenCloneAsync(address, team);
+            var commit = await clone.FetchBranchAsync(branch);
+            if (commit is null || !await clone.HasFolderAsync(commit, folder))
+            {
+                throw new InvalidRequestException($"The branch {branch} has no folder {folder}.");
+            }
         }
         catch (GitException exception)
         {

@@ -91,6 +91,19 @@ public sealed class NoteRepository(Database database)
         return database.QueryAsync<Note>(sql, new { spaceId, path });
     }
 
+    /// <summary>Includes subfolders. The empty folder is the whole space.</summary>
+    public Task<List<Note>> GetNotesInFolderAsync(Guid spaceId, string folder)
+    {
+        const string sql =
+            $"""
+            select {NoteColumns} from notes
+            where space_id = @spaceId and deleted_at is null and (@folder = '' or starts_with(path, @folder || '/'))
+            order by path
+            """;
+
+        return database.QueryAsync<Note>(sql, new { spaceId, folder });
+    }
+
     /// <summary>Leaves out notes in the trash.</summary>
     public Task<List<Note>> GetNotesByIdAsync(Guid[] ids)
     {

@@ -49,7 +49,7 @@ function openTeamMenu(event: MouseEvent) {
     otherItems.push({ label: 'Team settings', icon: Settings, action: () => router.push(`/teams/${team.slug}`) })
   }
   if (isAdmin.value) otherItems.push({ label: 'New team', icon: Users, action: addTeam })
-  openWideMenu(event, [personalItems, teamItems, otherItems])
+  openWideMenu(event, [{ items: personalItems }, { items: teamItems }, { items: otherItems }])
 }
 
 async function changeTeam(slug: string) {

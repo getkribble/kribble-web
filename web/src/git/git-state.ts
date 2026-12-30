@@ -14,6 +14,8 @@ export interface OpenBranch {
 
 export function createGitState(slug: string, api: SpaceApi) {
   const connections = shallowRef<GitConnection[]>([])
+  /** The beginnings of repository addresses that the server allows. Null until loaded, which is only for owners. */
+  const allowedAddresses = shallowRef<string[] | null>(null)
 
   /** The main branches of all connections, or the only branch of the space of another branch. */
   const openBranches = computed<OpenBranch[]>(() =>
@@ -44,6 +46,10 @@ export function createGitState(slug: string, api: SpaceApi) {
     pollTimer = setTimeout(() => load().catch(() => {}), isSyncing ? POLL_INTERVAL_MS : WAITING_POLL_INTERVAL_MS)
   }
 
+  async function loadAllowedAddresses() {
+    allowedAddresses.value = await api.getAllowedGitAddresses()
+  }
+
   /** Undefined for a page or folder that is only in Kribble. */
   function findOpenBranch(path: string) {
     return openBranches.value.find(({ connection }) => isInFolder(path, connection.folder))
@@ -51,10 +57,12 @@ export function createGitState(slug: string, api: SpaceApi) {
 
   return {
     connections,
+    allowedAddresses,
     openBranches,
     waitingPaths,
     conflictingPaths,
     load,
+    loadAllowedAddresses,
     findOpenBranch,
   }
 }

@@ -1272,10 +1272,6 @@ test('a page, a folder and a space each have one menu, wherever it opens', async
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page).toHaveURL(new RegExp(`/s/${space}/Plans/$`))
   await expect(page.locator('.tree .selected')).toHaveText('Plans')
-  await page.locator('.tree a', { hasText: 'A' }).first().click({ button: 'right' })
-  await chooseInMenu(page, 'History')
-  await expect(page).toHaveURL(new RegExp(`/s/${space}/a$`))
-  await expect(page.getByRole('region', { name: 'History' })).toBeVisible()
 })
 
 test('deleting the open page leads to the space, without blaming someone else', async ({ page, space }) => {

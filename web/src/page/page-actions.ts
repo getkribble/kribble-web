@@ -186,14 +186,6 @@ function checkIsSaved(space: SpaceState, path: string) {
   if (getUnsavedDraft(space.slug, path)) throw new Error('Save or cancel your changes to this page first.')
 }
 
-/** OpenPage opens the history for this address. */
-export async function openHistory(space: SpaceState, path: string) {
-  const location = { path: space.getPageAddress(path), query: { history: '1' } }
-  const isOpen = space.currentPath.value === path
-  if (isOpen) await router.replace(location)
-  else await router.push(location)
-}
-
 function describeImport(result: ImportResult) {
   const files = result.files > 0 ? ` and ${formatCount(result.files, 'file')}` : ''
   const sentences = [`Imported ${formatCount(result.pages, 'page')}${files}.`]

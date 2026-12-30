@@ -25,7 +25,7 @@ function openUserMenu(event: MouseEvent) {
 
   const signOutItem = { label: 'Sign out', icon: LogOut, isDangerous: true, action: signOutAndLeave }
   const header = { title: me.value?.user?.name ?? '', text: me.value?.user?.email ?? '' }
-  openMenu(event, [settingsItems, themeItems, [signOutItem]], header)
+  openMenu(event, [{ items: settingsItems }, { items: themeItems }, { items: [signOutItem] }], header)
 }
 
 async function signOutAndLeave() {

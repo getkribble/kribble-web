@@ -21,7 +21,7 @@ Search, comments, version history and AI agents work the same way as for other p
 
 Before you start, an administrator has to [allow the git host](git-hosts.md). You also need to be an owner of the space.
 
-1. Go to **Space settings → Git** and click **Connect a repository**.
+1. Go to **Space settings → Git** and click **Connect a repository**. The context menu of a folder has the same option.
 2. Enter the connection details:
 
    | Field | Description |
@@ -29,7 +29,7 @@ Before you start, an administrator has to [allow the git host](git-hosts.md). Yo
    | **Repository URL** | HTTPS address of the repository |
    | **Folder in the repository** | Folder that contains the pages, such as `docs`. Leave it empty to use the whole repository |
    | **Branch** | Leave it empty to use the default branch |
-   | **Folder in this space** | A new folder, or one without pages. Leave it empty to use the whole space |
+   | **Folder in this space** | The pages in this folder are moved to the trash and replaced with those from the repository. Leave it empty to use the whole space |
 
 Every markdown file becomes a page. `README.md` becomes the page of its folder. Images and other files are included if a page links to them. Files that can't be imported are listed in the settings, with the reason.
 

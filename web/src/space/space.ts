@@ -47,6 +47,8 @@ export function createSpaceState(slug: string) {
       details.value = newDetails
       errorMessage.value = ''
       await showTeam(newDetails.team) // after a link into another team
+      const canConnectGit = newDetails.role === 'owner' && !newDetails.isPersonal && newDetails.parent === null
+      if (canConnectGit) await git.loadAllowedAddresses()
     } catch (error) {
       // An open space stays open, because it may have unsaved changes. It loads again when the live
       // connection is back.

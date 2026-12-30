@@ -65,7 +65,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKeydown))
         <span class="wide-only">Comments</span>
         <span v-if="openCommentCount" class="count">{{ openCommentCount }}</span>
       </button>
-      <button class="bare history" title="History" @click="emit('openHistory')">
+      <button class="bare" title="History" @click="emit('openHistory')">
         <History class="icon small" />
         <span class="wide-only">History</span>
       </button>
@@ -93,10 +93,5 @@ onBeforeUnmount(() => removeEventListener('keydown', onKeydown))
 @media (pointer: coarse) {
   .button { min-height: 2.5rem; font-size: 16px; }
   .count { font-size: 12px; }
-}
-
-@media (max-width: 820px) {
-  /* Also in the page's menu. */
-  .history { display: none; }
 }
 </style>

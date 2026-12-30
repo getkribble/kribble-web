@@ -8,9 +8,10 @@ namespace Server.GitSync;
 /// Without a Branch, the default branch is used. IsMainReadOnly is for a main branch that
 /// the git host protects. CommitMessage is a <see cref="CommitMessageTemplate"/>.
 /// </summary>
+/// <summary>IsReplacingPages moves the pages that are in the folder to the trash.</summary>
 public sealed record ConnectRequest(
     string Folder, string Address, string RepositoryFolder = "", string Branch = "", bool IsMainReadOnly = false,
-    string CommitMessage = "");
+    string CommitMessage = "", bool IsReplacingPages = false);
 
 public sealed record ConnectionSettingsRequest(bool IsMainReadOnly, string CommitMessage = "");
 

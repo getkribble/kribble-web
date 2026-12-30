@@ -624,6 +624,8 @@ export function createSpaceApi(slug: string) {
       branch: string
       isMainReadOnly: boolean
       commitMessage: string
+      /** Moves the pages that are in the folder to the trash. */
+      isReplacingPages: boolean
     }) {
       return requestWithoutResult('POST', `${root}/git`, connection)
     },

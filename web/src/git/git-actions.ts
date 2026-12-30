@@ -1,7 +1,7 @@
-import { ExternalLink, GitBranch as BranchIcon, GitBranchPlus, RefreshCw, X } from '@lucide/vue'
+import { ExternalLink, FolderGit2, GitBranch as BranchIcon, GitBranchPlus, RefreshCw, Unplug, X } from '@lucide/vue'
 import { createSpaceApi, type GitBranch, type GitConnection } from '../api'
 import { formatCount } from '../format'
-import { getPageAddress } from '../paths'
+import { getPageAddress, isInFolder } from '../paths'
 import { router } from '../router'
 import type { SpaceState } from '../space/space'
 import { showMessage } from '../ui/messages'
@@ -116,7 +116,45 @@ async function closeBranch(space: SpaceState, openBranch: OpenBranch) {
   await space.api.closeBranch(branch.id)
 }
 
+// ---- connections ----
+
+export async function confirmAndDisconnect(space: SpaceState, connection: GitConnection) {
+  const isConfirmed = await openConfirmation({
+    title: `Disconnect ${connection.folder || 'the space'}?`,
+    text: 'The pages are kept as regular pages, and the repository is not changed. Changes on other branches that are not in git yet will be lost.',
+    button: 'Disconnect',
+    isDangerous: true,
+  })
+  if (!isConfirmed) return
+
+  await space.api.disconnectRepository(connection.id)
+  await space.load()
+}
+
+/** GitSettings opens its form for this address. */
+function openConnectForm(space: SpaceState, folder: string) {
+  return router.push({ path: `/s/${space.slug}/-/settings`, query: { connect: folder }, hash: '#git' })
+}
+
 // ---- menus ----
+
+/** Empty for a folder inside a connected one. */
+export function getGitItems(space: SpaceState, folder: string): MenuItem[] {
+  const openBranch = space.git.findOpenBranch(folder)
+  if (!openBranch) {
+    const hasConnectionInside = space.git.connections.value.some((connection) => isInFolder(connection.folder, folder))
+    const canConnect = Boolean(space.git.allowedAddresses.value?.length) && !hasConnectionInside
+    return canConnect ? [{ label: 'Connect a repository', icon: FolderGit2, action: () => openConnectForm(space, folder) }] : []
+  }
+
+  const { connection, branch } = openBranch
+  if (connection.folder !== folder) return []
+  const items = getBranchItems(space, openBranch)
+  if (space.isOwner.value && branch.isMain) {
+    items.push({ label: 'Disconnect', icon: Unplug, isDangerous: true, action: () => confirmAndDisconnect(space, connection) })
+  }
+  return items
+}
 
 export function getBranchItems(space: SpaceState, openBranch: OpenBranch): MenuItem[] {
   const { branch } = openBranch

@@ -81,6 +81,45 @@ public sealed class GitSyncTests(GitTestApp app) : IClassFixture<GitTestApp>
     }
 
     [Fact]
+    public async Task Replaced_pages_go_to_the_trash_and_those_in_git_keep_their_comments()
+    {
+        var repository = app.CreateRepository();
+        repository.Push("Start", "docs/setup.md", "# Setup\n\nFrom git.");
+        var space = await app.AddSpace();
+        await app.Admin.SaveNote(space, "docs/setup.md", "# Setup");
+        await app.Admin.SaveNote(space, "docs/old.md", "# Old");
+        await app.Admin.SaveNote(space, "docs2.md", "# Elsewhere");
+        await app.Admin.Post($"/api/spaces/{space}/comments?path=docs/setup.md", new { text = "Keep me" });
+
+        await app.Admin.Post($"/api/spaces/{space}/git", new
+        {
+            folder = "docs", address = app.GetAddress(repository), repositoryFolder = "docs", isReplacingPages = true,
+        });
+        await app.WaitForSync(space, "main");
+
+        var notes = await app.Admin.Get($"/api/spaces/{space}/notes");
+        Assert.Equal(["docs/setup.md", "docs2.md"], notes.GetFromEach("path").Order(StringComparer.Ordinal));
+        Assert.Equal("# Setup\n\nFrom git.", await app.Admin.GetNoteText(space, "docs/setup.md"));
+        Assert.Equal(["Keep me"], (await app.Admin.Get($"/api/spaces/{space}/comments?path=docs/setup.md")).GetFromEach("text"));
+        Assert.Equal(["docs/old.md"], (await app.Admin.Get($"/api/spaces/{space}/trash")).GetFromEach("path"));
+    }
+
+    [Fact]
+    public async Task Nothing_is_replaced_when_the_repository_does_not_have_the_folder()
+    {
+        var repository = app.CreateRepository();
+        repository.Push("Start", "README.md", "# Backend");
+        var space = await app.AddSpace();
+        await app.Admin.SaveNote(space, "docs/setup.md", "# Setup");
+
+        var request = new { folder = "docs", address = app.GetAddress(repository), repositoryFolder = "docs", isReplacingPages = true };
+        Assert.Equal(400, await app.Admin.GetStatus(HttpMethod.Post, $"/api/spaces/{space}/git", request));
+
+        Assert.Equal("# Setup", await app.Admin.GetNoteText(space, "docs/setup.md"));
+        Assert.Empty((await app.Admin.Get($"/api/spaces/{space}/git")).EnumerateArray());
+    }
+
+    [Fact]
     public async Task Pages_follow_changes_and_deletions_in_git()
     {
         var repository = app.CreateRepository();

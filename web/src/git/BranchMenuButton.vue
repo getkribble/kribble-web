@@ -14,7 +14,7 @@ const openBranch = computed(() => space.git.findOpenBranch(props.path))
 <template>
   <span v-if="openBranch">
     <i>Branch </i>
-    <button title="More for this branch" aria-haspopup="menu" @click="openMenu($event, [getBranchItems(space, openBranch)])">
+    <button title="More for this branch" aria-haspopup="menu" @click="openMenu($event, [{ items: getBranchItems(space, openBranch) }])">
       {{ openBranch.branch.name }}
     </button>
     <slot />

@@ -197,12 +197,10 @@ onMounted(() => {
   addEventListener('beforeunload', onBeforeUnload)
 })
 
-/** ?edit=1 opens the editor, and ?history=1 the history. */
-watch(() => route.query, async ({ edit, history }) => {
-  const isOtherPage = space.currentPath.value !== path.value && !edit // the page is being left
-  if ((!edit && !history) || isOtherPage) return
-  if (edit) startEditing()
-  if (history) openHistory()
+/** ?edit=1 opens the editor. */
+watch(() => route.query, async ({ edit }) => {
+  if (!edit) return
+  startEditing()
   await router.replace({ path: route.path })
 }, { immediate: true, flush: 'post' })
 

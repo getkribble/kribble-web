@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, type Page } from '@playwright/test'
-import { getEditor, lines, openPhone, test } from './helpers'
+import { chooseInMenu, getEditor, lines, openPhone, saveNote, test } from './helpers'
 
 const PAGE = lines('# Setup', '', 'Install it first.', '', 'Then start it.', '')
 
@@ -86,6 +86,32 @@ test('connecting a repository, where every save is a commit', async ({ page, spa
   await appendToPage(page, ' For good.')
   await expect(facts.getByText('not in git yet')).toHaveAttribute('title', /main is protected/)
   await expect(page.locator('.side .selected .waiting')).toBeVisible()
+})
+
+test('connecting a folder from its menu replaces its pages, and disconnecting keeps them', async ({ page, space }) => {
+  const repository = createRepository(space, { 'docs/setup.md': PAGE })
+  await saveNote(page, space, 'backend/old.md', '# Old')
+  await page.goto(`/s/${space}/`)
+  const folder = page.locator('.tree a', { hasText: 'backend' })
+  await folder.click({ button: 'right' })
+  await chooseInMenu(page, 'Connect a repository')
+  await expect(page.getByLabel('Folder in this space')).toHaveValue('backend')
+  await page.getByLabel('Repository URL').fill(repository.address)
+  await page.getByLabel('Folder in the repository').fill('docs')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('1 page will be moved to the trash')
+  await page.getByRole('button', { name: 'Replace pages' }).click()
+  await expect(page.getByText(/^Synced just now/)).toBeVisible()
+
+  await page.goto(`/s/${space}/backend/`)
+  await expect(page.locator('.entry')).toHaveText(/Setup/)
+  await folder.click({ button: 'right' })
+  await chooseInMenu(page, 'Disconnect')
+  await page.getByRole('button', { name: 'Disconnect', exact: true }).click()
+  await expect(page.locator('.tree .branch')).toHaveCount(0)
+  await expect(page.locator('.entry')).toHaveText(/Setup/)
+  await folder.click({ button: 'right' })
+  await expect(page.getByRole('menuitem', { name: 'Connect a repository' })).toBeVisible()
 })
 
 test('commit messages of its own for a repository', async ({ page, space }) => {

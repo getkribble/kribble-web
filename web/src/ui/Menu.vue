@@ -93,9 +93,10 @@ function getButtons() {
         <strong class="truncate">{{ menuRequest.header.title }}</strong>
         <span class="truncate quiet">{{ menuRequest.header.text }}</span>
       </div>
-      <div v-for="(group, i) in menuRequest.groups" :key="i" class="group" role="group">
+      <div v-for="(group, i) in menuRequest.groups" :key="i" class="group" role="group" :aria-label="group.label">
+        <div v-if="group.label" class="group-label" aria-hidden="true">{{ group.label }}</div>
         <button
-          v-for="(item, j) in group"
+          v-for="(item, j) in group.items"
           :key="j"
           type="button"
           :role="item.isChosen === undefined ? 'menuitem' : 'menuitemradio'"
@@ -142,6 +143,13 @@ function getButtons() {
   border-top: 1px solid var(--line);
 }
 
+.group-label {
+  padding: 0.35rem 0.625rem 0.2rem;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-quiet);
+}
+
 .item {
   display: flex;
   align-items: center;
@@ -162,6 +170,7 @@ function getButtons() {
 .item.dangerous .icon { opacity: 1; }
 
 @media (pointer: coarse) {
+  .group-label { padding: 0.5rem 0.75rem 0.1rem; font-size: 13px; }
   .item { min-height: 2.75rem; padding: 0.6rem 0.75rem; font-size: 16px; }
 }
 </style>
