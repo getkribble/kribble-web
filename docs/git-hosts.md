@@ -50,9 +50,18 @@ Create the webhook in the settings of your organisation:
 
 The git settings of a space show when the last webhook was received.
 
-### Gitea rejects the address
+### Gitea doesn't send the webhook
 
-By default, Gitea doesn't send webhooks to addresses in private networks. Add the host name of your Kribble server to `ALLOWED_HOST_LIST` in the `[webhook]` section of Gitea's `app.ini`.
+By default, Gitea doesn't send webhooks to addresses in private networks. Add the IP address of your Kribble server to Gitea's `app.ini` and restart Gitea. Recent versions don't accept a host name here.
+
+```ini
+[webhook]
+ALLOWED_HOST_LIST = 192.168.1.20/32
+```
+
+### The webhook arrives, but nothing changes
+
+Gitea's webhooks contain the address from `ROOT_URL` in its `app.ini`. The repository has to be connected with the same address. Webhooks for other addresses are ignored.
 
 ## Disk space
 
