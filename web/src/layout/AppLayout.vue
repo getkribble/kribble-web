@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Pages add their own buttons to the top bar with a <Teleport> to #bar-actions.
 import { ArrowLeft, ArrowRight, ChevronRight, Menu as MenuIcon } from '@lucide/vue'
-import { onBeforeUnmount } from 'vue'
+import { computed, onBeforeUnmount } from 'vue'
 import { router } from '../router'
 import { isLeavingThroughHistory } from '../scroll'
 import { isNarrowScreen, isSidebarOpen, toggleSidebar } from './sidebar-state'
+import { useSidebarSwipe } from './sidebar-swipe'
 import Sidebar from './Sidebar.vue'
 import UserMenuButton from './UserMenuButton.vue'
 
@@ -22,6 +23,12 @@ defineSlots<{
   /** Replaces the menu of the user. */
   person?(): unknown
 }>()
+
+const { visiblePart, onTouchStart, onTouchMove, onTouchEnd } = useSidebarSwipe()
+const isSwiping = computed(() => visiblePart.value !== null)
+const sidebarStyle = computed(() =>
+  visiblePart.value === null ? undefined : { transform: `translateX(${(visiblePart.value - 1) * 100}%)` })
+const shadeStyle = computed(() => (visiblePart.value === null ? undefined : { opacity: visiblePart.value }))
 
 // ---- closing the sidebar on a narrow screen ----
 
@@ -62,14 +69,18 @@ function onSidebarClick(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="layout" :class="{ 'sidebar-open': hasSidebar && isSidebarOpen }">
+  <div
+    class="layout"
+    :class="{ 'sidebar-open': hasSidebar && isSidebarOpen, swiping: isSwiping }"
+    v-on="hasSidebar ? { touchstart: onTouchStart, touchmove: onTouchMove, touchend: onTouchEnd, touchcancel: onTouchEnd } : {}"
+  >
     <Transition name="slide" @after-leave="markSidebarClosed" @leave-cancelled="markSidebarClosed">
-      <div v-if="hasSidebar && isSidebarOpen" class="sidebar" @click="onSidebarClick">
+      <div v-if="hasSidebar && isSidebarOpen" class="sidebar" :style="sidebarStyle" @click="onSidebarClick">
         <slot name="sidebar"><Sidebar /></slot>
       </div>
     </Transition>
     <Transition name="fade">
-      <div v-if="hasSidebar && isSidebarOpen" class="shade" @click="toggleSidebar" />
+      <div v-if="hasSidebar && isSidebarOpen" class="shade" :style="shadeStyle" @click="toggleSidebar" />
     </Transition>
 
     <div class="content">
@@ -170,7 +181,7 @@ function onSidebarClick(event: MouseEvent) {
 
 @media (max-width: 820px) {
   .layout.sidebar-open .content { margin-left: 0; }
-  .sidebar { z-index: 6; width: min(86vw, 340px); box-shadow: var(--shadow); }
+  .sidebar { z-index: 6; width: min(86vw, 340px); box-shadow: var(--shadow); transition: transform 0.2s ease-out; }
 
   .shade {
     display: block;
@@ -178,15 +189,20 @@ function onSidebarClick(event: MouseEvent) {
     z-index: 5;
     inset: 0;
     background: rgb(28 25 23 / 0.24);
+    transition: opacity 0.2s;
   }
+
+  .layout.swiping .sidebar, .layout.swiping .shade { transition: none; }
 
   /* On a wide screen the sidebar opens at once, because the page moves aside for it. */
   .slide-enter-active { transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .slide-leave-active { transition: transform 0.14s ease-in; pointer-events: none; }
-  .slide-enter-from, .slide-leave-to { transform: translateX(-105%); }
+  .slide-enter-from { transform: translateX(-105%); }
+  .slide-leave-to { transform: translateX(-105%) !important; } /* the element keeps its style of the swipe */
   .fade-enter-active { transition: opacity 0.2s; }
   .fade-leave-active { transition: opacity 0.12s; pointer-events: none; }
-  .fade-enter-from, .fade-leave-to { opacity: 0; }
+  .fade-enter-from { opacity: 0; }
+  .fade-leave-to { opacity: 0 !important; }
   .bar { gap: 0.25rem; padding: 0 0.5rem; }
 
   #bar-actions { flex: none; }

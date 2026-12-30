@@ -1461,6 +1461,63 @@ test('on a phone, the sidebar stays until a page opens, and nothing is too wide'
   await expect(sidebar).toBeHidden()
 })
 
+test('on a phone, a swipe opens and closes the sidebar', async ({ page, space, browser }) => {
+  const table = `| ${'A wide column | '.repeat(12)}\n| ${'--- | '.repeat(12)}\n| ${'text | '.repeat(12)}`
+  await saveNote(page, space, 'a.md', `# A\n\n${table}\n\n${'Text.\n\n'.repeat(60)}`)
+  const phone = await openPhone(browser)
+  await phone.goto(`/s/${space}/a`)
+  const touches = await phone.context().newCDPSession(phone)
+  const wideTable = phone.locator('.page table')
+  await expect(wideTable).toBeVisible()
+  const sidebar = phone.locator('.side')
+  const position = () => sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().right))
+
+  async function moveFinger(from: [number, number], to: [number, number], pauseMs = 0) {
+    await touches.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from[0], y: from[1] }] })
+    for (let step = 1; step <= 10; step++) {
+      const x = from[0] + ((to[0] - from[0]) * step) / 10
+      const y = from[1] + ((to[1] - from[1]) * step) / 10
+      await touches.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+      if (pauseMs) await phone.waitForTimeout(pauseMs)
+    }
+  }
+  async function swipe(from: [number, number], to: [number, number], pauseMs = 0) {
+    await moveFinger(from, to, pauseMs)
+    await touches.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+
+  // The sidebar follows the finger.
+  await moveFinger([80, 500], [200, 510])
+  await expect(sidebar).toBeVisible()
+  expect(await position()).toBeGreaterThan(80)
+  expect(await position()).toBeLessThan(130)
+  await touches.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 360, y: 510 }] })
+  await touches.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(position).toBeGreaterThan(330)
+  await swipe([300, 500], [100, 500])
+  await expect(sidebar).toHaveCount(0)
+
+  // A short and slow one springs back.
+  await swipe([80, 500], [180, 500], 40)
+  await expect(sidebar).toHaveCount(0)
+
+  // Scrolling, a swipe from the edge, and a table that is scrolled to the right are something else.
+  await swipe([80, 600], [130, 300])
+  await swipe([5, 500], [300, 500])
+  await phone.evaluate(() => scrollTo(0, 0))
+  const box = (await wideTable.boundingBox())!
+  await wideTable.evaluate((element) => {
+    for (let parent: Element | null = element; parent; parent = parent.parentElement) parent.scrollLeft = 200
+  })
+  await swipe([80, box.y + 20], [300, box.y + 20])
+  await expect(sidebar).toHaveCount(0)
+
+  await phone.getByRole('button', { name: 'Edit', exact: true }).tap()
+  await expect(getEditor(phone)).toBeFocused()
+  await swipe([80, 400], [300, 400])
+  await expect(sidebar).toHaveCount(0)
+})
+
 test('a page opens at its top, at the heading in its address, or where the user left it', async ({ page, space }) => {
   const longText = Array.from({ length: 80 }, (_, i) => `Line ${i}.`).join('\n\n')
   await saveNote(page, space, 'a.md', `# A\n\n[to the end](#the-end)\n\n${longText}\n\n## The end\n\n[on to b](b.md)`)

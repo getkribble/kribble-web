@@ -60,3 +60,5 @@ Select some text to quote it in a comment. Others can reply to the comment or ma
 ## Use Kribble on a phone
 
 Kribble runs in the browser on phones and tablets. To add it to your home screen, open your server's address and choose **Add to Home Screen** in the browser menu.
+
+To open the sidebar, swipe right anywhere on the page. Swipe left to close it.
