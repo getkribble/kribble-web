@@ -57,6 +57,17 @@ The documentation is available at [getkribble.com/docs](https://getkribble.com/d
 
 All settings are documented in [appsettings.example.json](server/Server/appsettings.example.json).
 
+### Release
+
+The version is in [product.json](product.json). The **Release** workflow on GitHub builds `main` and creates a draft release. The same can be done on a computer:
+
+```sh
+node release.mjs                  # the archive for Linux, as a draft
+node release.mjs --docker --npm   # also publishes the Docker image and the command line, which have no draft
+```
+
+This requires the tools for building from source, git and the [GitHub CLI](https://cli.github.com), signed in with `gh auth login --scopes write:packages`. `--npm` also requires `npm login`.
+
 ## Development
 
 ### The packages
