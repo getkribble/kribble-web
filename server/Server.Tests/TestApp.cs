@@ -17,6 +17,8 @@ public class TestApp(PostgresFixture postgres) : WebApplicationFactory<Program>,
     /// <summary>The address that requests come from. The default is a public one.</summary>
     public string RemoteAddress { get; set; } = "203.0.113.1";
 
+    private int lastAddress = 1;
+
     private readonly string dataFolder = Directory.CreateTempSubdirectory("server-tests-").FullName;
     private string connectionString = "";
     private int nameCount;
@@ -57,6 +59,13 @@ public class TestApp(PostgresFixture postgres) : WebApplicationFactory<Program>,
         }
 
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(new RemoteAddressFilter(this)));
+    }
+
+    /// <summary>For tests that sign in often. Each address has its own limit.</summary>
+    public void ChangeRemoteAddress()
+    {
+        lastAddress++;
+        RemoteAddress = $"203.0.113.{lastAddress}";
     }
 
     /// <summary>Test requests have no remote address, and the server would trust them like a proxy.</summary>

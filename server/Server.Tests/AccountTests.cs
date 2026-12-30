@@ -3,8 +3,16 @@ using Server.Accounts;
 
 namespace Server.Tests;
 
-public sealed class AccountTests(TestApp app) : IClassFixture<TestApp>
+public sealed class AccountTests : IClassFixture<TestApp>
 {
+    private readonly TestApp app;
+
+    public AccountTests(TestApp app)
+    {
+        this.app = app;
+        app.ChangeRemoteAddress();
+    }
+
     [Fact]
     public async Task Only_the_first_account_needs_no_invite()
     {
@@ -28,7 +36,6 @@ public sealed class AccountTests(TestApp app) : IClassFixture<TestApp>
     [InlineData("boss")]
     public async Task An_account_needs_a_plain_email_address(string email)
     {
-        app.RemoteAddress = "203.0.113.2"; // because of the limit for sign-ins
         var response = await app.Admin.Post($"/api/teams/{TestApp.Team}/invites", new { isOwner = false });
         var account = new { name = "X", email, password = TestApp.Password, invite = response.GetText("invite") };
         Assert.Equal(400, await app.CreateVisitor().GetStatus(HttpMethod.Post, "/api/accounts", account));
@@ -56,7 +63,6 @@ public sealed class AccountTests(TestApp app) : IClassFixture<TestApp>
     [Fact]
     public async Task An_owner_of_a_team_can_invite_to_its_spaces()
     {
-        app.RemoteAddress = "203.0.113.3"; // because of the limit for sign-ins
         var team = await app.AddTeam();
         var space = await app.AddSpace(team);
         var owner = await app.AddTeamMember(team, isOwner: true);

@@ -153,8 +153,16 @@ public sealed class LdapTestApp(PostgresFixture postgres) : TestApp(postgres)
     }
 }
 
-public sealed class LdapTests(LdapTestApp app) : IClassFixture<LdapTestApp>
+public sealed class LdapTests : IClassFixture<LdapTestApp>
 {
+    private readonly LdapTestApp app;
+
+    public LdapTests(LdapTestApp app)
+    {
+        this.app = app;
+        app.ChangeRemoteAddress();
+    }
+
     [Fact]
     public async Task People_from_the_directory_sign_in_without_an_invite()
     {
@@ -269,7 +277,6 @@ public sealed class LdapTests(LdapTestApp app) : IClassFixture<LdapTestApp>
     public async Task Whoever_registered_with_an_address_of_the_directory_loses_the_account_to_its_owner()
     {
         var response = await app.Admin.Post($"/api/teams/{TestApp.Team}/invites", new { isOwner = false });
-        app.RemoteAddress = "203.0.113.2"; // because of the limit for sign-ins
         var impostor = app.CreateVisitor();
         var account = new { name = "Impostor", email = "imre@example.org", password = "a password of their own", invite = response.GetText("invite") };
         await impostor.Post("/api/accounts", account);
