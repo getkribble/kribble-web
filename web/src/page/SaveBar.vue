@@ -25,7 +25,7 @@ const keyboardHeight = useKeyboardHeight()
     <div class="save-bar floating" :style="{ '--keyboard': `${keyboardHeight}px` }">
       <span class="state" :class="draftState" role="status">{{ stateText }}</span>
       <button class="button" aria-label="Cancel" title="Discard changes (Esc)" @click="emit('cancel')">
-        <X class="icon" /><span class="label">Cancel</span>
+        <X class="icon" /><span class="button-text">Cancel</span>
       </button>
       <button
         class="button accent"
@@ -34,7 +34,7 @@ const keyboardHeight = useKeyboardHeight()
         :disabled="draftState === 'saving'"
         @click="emit('save')"
       >
-        <Check class="icon" /><span class="label">Save</span>
+        <Check class="icon" /><span class="button-text">Save</span>
       </button>
     </div>
   </div>
@@ -81,7 +81,7 @@ const keyboardHeight = useKeyboardHeight()
   .save-bar-space { justify-content: flex-end; }
   .save-bar { bottom: calc(0.5rem + var(--keyboard)); gap: 0.2rem; padding: 0.2rem; border-radius: 99px; }
   .button { width: 2.5rem; min-height: 2.5rem; padding: 0; border-color: transparent; border-radius: 50%; }
-  .label, .state:not(.failed) { display: none; }
+  .button-text, .state:not(.failed) { display: none; }
   .state.failed { margin: 0.3rem 0.4rem 0.3rem 0.8rem; }
 }
 </style>
