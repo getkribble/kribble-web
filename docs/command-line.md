@@ -9,13 +9,34 @@ The `kribble` command synchronises pages with markdown files on your computer, c
 
 ## Installation
 
-Install it with npm. It requires [Node.js](https://nodejs.org) 22.22 or later.
+On Windows, run this command in PowerShell:
+
+```powershell
+irm https://getkribble.com/install.ps1 | iex
+```
+
+On macOS and Linux, run this command in a terminal:
+
+```sh
+curl -fsSL https://getkribble.com/install.sh | sh
+```
+
+Both install the command for your user account and add it to your `PATH`. To update it, run the same command again, then restart your editor and AI applications.
+
+The scripts download [Node.js](https://nodejs.org) and the npm package `@kribble/cli` to `.kribble/program` in your home directory. This copy of Node.js is only used by Kribble. To uninstall the command, delete this directory. The source of both scripts is available on GitHub: [install.ps1](https://github.com/getkribble/kribble-web/blob/main/cli/install.ps1) and [install.sh](https://github.com/getkribble/kribble-web/blob/main/cli/install.sh).
+
+> [!NOTE]
+> On Linux, the command requires the library `libatomic`. If it is missing, install it first, for example with `sudo apt install libatomic1`. Alpine Linux is only supported with npm.
+
+### Install with npm
+
+If you already use Node.js 22.22 or later, you can install the command with npm instead:
 
 ```sh
 npm install -g @kribble/cli
 ```
 
-Run the same command to update it.
+Run the same command to update it. With a version manager such as nvm or fnm, the command is only available in the version of Node.js that was active during the installation.
 
 ## Sign in
 

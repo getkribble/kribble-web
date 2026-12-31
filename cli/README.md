@@ -6,7 +6,7 @@ The command line for [Kribble](https://getkribble.com), a self-hosted wiki for t
 npm install -g @kribble/cli
 ```
 
-Requires Node.js 22.22 or later.
+Requires Node.js 22.22 or later. To install it without Node.js, see the [documentation](https://github.com/getkribble/kribble-web/blob/main/docs/command-line.md#installation).
 
 ## Usage
 

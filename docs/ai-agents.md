@@ -31,7 +31,7 @@ By default, the applications use your current [profile](command-line.md#profiles
 To remove Kribble from the applications, run `kribble mcp uninstall`.
 
 > [!NOTE]
-> If you switch to a different Node.js installation, install `@kribble/cli` there and run `kribble mcp install` again. If your server was unavailable when an application started, restart the application.
+> If you installed the command [with npm](command-line.md#install-with-npm) and switch to a different Node.js installation, install `@kribble/cli` there and run `kribble mcp install` again. If your server was unavailable when an application started, restart the application.
 
 ## Connect without the command line
 
